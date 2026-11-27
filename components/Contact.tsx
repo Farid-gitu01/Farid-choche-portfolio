@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { motion, Variants } from 'framer-motion'
-import axios from 'axios'
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -14,6 +15,7 @@ export default function Contact() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+  const lastSubmittedRef = useRef<string>('')
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -25,22 +27,57 @@ export default function Contact() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
+
+    const trimmed = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.subject.trim(),
+      message: formData.message.trim(),
+    }
+
+    if (!trimmed.name || !trimmed.email || !trimmed.subject || !trimmed.message) {
+      setError('Please fill out all fields before submitting.')
+      setSuccess(false)
+      return
+    }
+
+    if (!EMAIL_REGEX.test(trimmed.email)) {
+      setError('Please enter a valid email address.')
+      setSuccess(false)
+      return
+    }
+
+    const signature = JSON.stringify(trimmed)
+    if (lastSubmittedRef.current === signature) {
+      setError('This message was already submitted.')
+      return
+    }
+
     setLoading(true)
     setError('')
     setSuccess(false)
 
     try {
-      // Directs payload down to local project route handlers /api/contact/route.ts
-      await axios.post('/api/contact', formData)
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(trimmed),
+      })
+
+      const data = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        setError(data.error || 'Failed to send message. Please try again.')
+        return
+      }
+
+      lastSubmittedRef.current = signature
       setSuccess(true)
       setFormData({ name: '', email: '', subject: '', message: '' })
       setTimeout(() => setSuccess(false), 5000)
-    } catch (err: any) {
-      if (err.response?.status === 404) {
-        setError('Contact API route missing. Please verify /api/contact route exists.')
-      } else {
-        setError('Failed to send message. Please try again.')
-      }
+    } catch (err) {
+      setError('Network error while sending message. Please try again.')
       console.error('[Portfolio] Contact form submit error:', err)
     } finally {
       setLoading(false)
@@ -66,7 +103,7 @@ export default function Contact() {
           variants={formBlockVariants}
           className="mb-12"
         >
-          <h2 className="text-5xl md:text-6xl font-bold text-white mb-4">Let&apos;s Work Together</h2>
+          <h2 className="text-4xl md:text-6xl font-bold text-white mb-4">Let&apos;s Work Together</h2>
           <p className="text-gray-400 text-lg">
             Have a project in mind? Feel free to reach out
           </p>
@@ -82,8 +119,11 @@ export default function Contact() {
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-semibold text-white mb-2">Name</label>
+              <label htmlFor="contact-name" className="block text-sm font-semibold text-white mb-2">
+                Name
+              </label>
               <input
+                id="contact-name"
                 type="text"
                 name="name"
                 value={formData.name}
@@ -95,8 +135,11 @@ export default function Contact() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-white mb-2">Email</label>
+              <label htmlFor="contact-email" className="block text-sm font-semibold text-white mb-2">
+                Email
+              </label>
               <input
+                id="contact-email"
                 type="email"
                 name="email"
                 value={formData.email}
@@ -109,8 +152,11 @@ export default function Contact() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-white mb-2">Subject</label>
+            <label htmlFor="contact-subject" className="block text-sm font-semibold text-white mb-2">
+              Subject
+            </label>
             <input
+              id="contact-subject"
               type="text"
               name="subject"
               value={formData.subject}
@@ -122,8 +168,11 @@ export default function Contact() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-white mb-2">Message</label>
+            <label htmlFor="contact-message" className="block text-sm font-semibold text-white mb-2">
+              Message
+            </label>
             <textarea
+              id="contact-message"
               name="message"
               value={formData.message}
               onChange={handleChange}
@@ -136,6 +185,7 @@ export default function Contact() {
 
           {success && (
             <motion.div
+              role="status"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="p-4 rounded-lg bg-green-500/10 border border-green-500/30 text-green-400 text-sm"
@@ -146,6 +196,7 @@ export default function Contact() {
 
           {error && (
             <motion.div
+              role="alert"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm"
@@ -155,6 +206,7 @@ export default function Contact() {
           )}
 
           <motion.button
+            type="submit"
             whileHover={{ scale: 1.05, boxShadow: '0 0 30px rgba(59, 130, 246, 0.4)' }}
             whileTap={{ scale: 0.95 }}
             disabled={loading}

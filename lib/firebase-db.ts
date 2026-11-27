@@ -9,79 +9,82 @@ import {
   Unsubscribe,
 } from 'firebase/database'
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown database error'
+}
+
 /**
  * Safe Firebase database operations with error handling
  */
-
 export const db = {
   /**
    * Read a single value from database
    */
-  async read(path: string) {
+  async read<T = unknown>(path: string): Promise<T | null> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
     try {
       const snapshot = await get(ref(database, path))
-      return snapshot.val()
-    } catch (error: any) {
-      console.error(`[v0] Firebase read error at ${path}:`, error)
-      throw new Error(`Failed to read data: ${error.message}`)
+      return snapshot.val() as T | null
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase read error at ${path}:`, error)
+      throw new Error(`Failed to read data: ${getErrorMessage(error)}`)
     }
   },
 
   /**
    * Write/create data to database
    */
-  async create(path: string, data: any) {
+  async create<T>(path: string, data: T): Promise<T> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
     try {
       await firebaseSet(ref(database, path), data)
       return data
-    } catch (error: any) {
-      console.error(`[v0] Firebase create error at ${path}:`, error)
-      throw new Error(`Failed to create data: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase create error at ${path}:`, error)
+      throw new Error(`Failed to create data: ${getErrorMessage(error)}`)
     }
   },
 
   /**
    * Update existing data in database
    */
-  async update(path: string, data: any) {
+  async update<T extends object>(path: string, data: T): Promise<T> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
     try {
       await update(ref(database, path), data)
       return data
-    } catch (error: any) {
-      console.error(`[v0] Firebase update error at ${path}:`, error)
-      throw new Error(`Failed to update data: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase update error at ${path}:`, error)
+      throw new Error(`Failed to update data: ${getErrorMessage(error)}`)
     }
   },
 
   /**
    * Delete data from database
    */
-  async delete(path: string) {
+  async delete(path: string): Promise<boolean> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
     try {
       await remove(ref(database, path))
       return true
-    } catch (error: any) {
-      console.error(`[v0] Firebase delete error at ${path}:`, error)
-      throw new Error(`Failed to delete data: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase delete error at ${path}:`, error)
+      throw new Error(`Failed to delete data: ${getErrorMessage(error)}`)
     }
   },
 
   /**
    * Set or remove data dynamically based on content value
    */
-  async set(path: string, data: any) {
+  async set<T>(path: string, data: T | null): Promise<T | null> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
@@ -92,18 +95,19 @@ export const db = {
         await firebaseSet(ref(database, path), data)
       }
       return data
-    } catch (error: any) {
-      console.error(`[v0] Firebase set error at ${path}:`, error)
-      throw new Error(`Failed to set data: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase set error at ${path}:`, error)
+      throw new Error(`Failed to set data: ${getErrorMessage(error)}`)
     }
   },
 
   /**
    * Listen to real-time changes (returns unsubscribe function)
    */
-  subscribe(path: string, callback: (data: any) => void): Unsubscribe | null {
+  subscribe(path: string, callback: (data: unknown) => void): Unsubscribe | null {
     if (!database) {
-      console.warn('[v0] Firebase database not initialized')
+      console.warn('[Portfolio] Firebase database not initialized')
+      callback(null)
       return null
     }
     try {
@@ -113,12 +117,12 @@ export const db = {
           callback(snapshot.val())
         },
         (error) => {
-          console.error(`[v0] Firebase subscribe error at ${path}:`, error)
+          console.error(`[Portfolio] Firebase subscribe error at ${path}:`, error)
           callback(null)
         }
       )
-    } catch (error: any) {
-      console.error(`[v0] Firebase subscribe setup error at ${path}:`, error)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase subscribe setup error at ${path}:`, error)
       return null
     }
   },

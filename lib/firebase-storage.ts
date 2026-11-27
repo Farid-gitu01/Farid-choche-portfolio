@@ -1,36 +1,30 @@
 import { storage } from '@/lib/firebase'
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
 
+function getStorageErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown storage error'
+}
+
 /**
  * Safe Firebase Storage operations with error handling
  */
-
 export const fileStorage = {
   /**
    * Upload a file to Firebase Storage
    */
-  async upload(
-    path: string,
-    file: File,
-    onProgress?: (progress: number) => void
-  ): Promise<string> {
+  async upload(path: string, file: File): Promise<string> {
     if (!storage) {
       throw new Error('Firebase Storage not initialized')
     }
 
     try {
       const storageRef = ref(storage, path)
-
-      // Upload file
       const snapshot = await uploadBytes(storageRef, file)
-
-      // Get download URL
       const downloadURL = await getDownloadURL(snapshot.ref)
-
       return downloadURL
-    } catch (error: any) {
-      console.error(`[v0] Firebase Storage upload error at ${path}:`, error)
-      throw new Error(`Failed to upload file: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase Storage upload error at ${path}:`, error)
+      throw new Error(`Failed to upload file: ${getStorageErrorMessage(error)}`)
     }
   },
 
@@ -45,9 +39,9 @@ export const fileStorage = {
     try {
       const downloadURL = await getDownloadURL(ref(storage, path))
       return downloadURL
-    } catch (error: any) {
-      console.error(`[v0] Firebase Storage URL error at ${path}:`, error)
-      throw new Error(`Failed to get download URL: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase Storage URL error at ${path}:`, error)
+      throw new Error(`Failed to get download URL: ${getStorageErrorMessage(error)}`)
     }
   },
 
@@ -61,9 +55,9 @@ export const fileStorage = {
 
     try {
       await deleteObject(ref(storage, path))
-    } catch (error: any) {
-      console.error(`[v0] Firebase Storage delete error at ${path}:`, error)
-      throw new Error(`Failed to delete file: ${error.message}`)
+    } catch (error: unknown) {
+      console.error(`[Portfolio] Firebase Storage delete error at ${path}:`, error)
+      throw new Error(`Failed to delete file: ${getStorageErrorMessage(error)}`)
     }
   },
 }

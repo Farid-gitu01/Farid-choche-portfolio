@@ -51,9 +51,10 @@ class AuthService {
       );
 
       return credential.user;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || "";
       console.error("Login Error:", error);
-      throw new Error(getAuthErrorMessage(error.code));
+      throw new Error(getAuthErrorMessage(code));
     }
   }
 
@@ -62,7 +63,7 @@ class AuthService {
 
     try {
       await firebaseSignOut(auth);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Logout Error:", error);
       throw new Error("Failed to logout");
     }

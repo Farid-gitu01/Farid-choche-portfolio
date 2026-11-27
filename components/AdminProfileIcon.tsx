@@ -60,10 +60,12 @@ export default function AdminProfileIcon() {
   return (
     <div ref={dropdownRef} className="relative">
       <motion.button
+        type="button"
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={handleProfileClick}
         disabled={loading}
+        aria-label={user ? 'Open admin menu' : 'Admin login'}
         className="relative p-2 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         title={user ? 'Admin Menu' : 'Admin Login'}
       >

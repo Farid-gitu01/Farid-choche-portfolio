@@ -29,9 +29,9 @@ export default function LoginPage() {
     try {
       await authService.signIn(email, password)
       router.push('/admin/dashboard')
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign in')
-      console.error('[v0] Login error:', err)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to sign in')
+      console.error('[Portfolio] Login error:', err)
     } finally {
       setLoading(false)
     }
@@ -64,8 +64,9 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-foreground mb-2">Email</label>
+              <label htmlFor="admin-email" className="block text-sm font-semibold text-foreground mb-2">Email</label>
               <input
+                id="admin-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -76,8 +77,9 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-foreground mb-2">Password</label>
+              <label htmlFor="admin-password" className="block text-sm font-semibold text-foreground mb-2">Password</label>
               <input
+                id="admin-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

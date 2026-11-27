@@ -52,26 +52,27 @@ interface Certification {
   credentialUrl?: string
 }
 
+const DEFAULT_PROFILE_TEXT: ProfileData = {
+  aboutTitle: 'Who I Am',
+  aboutSubtitle: 'A passionate full stack developer dedicated to creating exceptional digital experiences',
+  bioParagraph1: "I'm a full-stack developer with a passion for building beautiful, functional, and user-centric digital products. With expertise across the entire development stack, I transform ideas into reality using modern technologies and best practices.",
+  bioParagraph2: 'My journey in tech has been driven by curiosity and a commitment to continuous learning. I specialize in creating scalable applications that not only meet business requirements but exceed user expectations.',
+  experienceYears: '1',
+  projectsCompleted: '5+',
+  clientsSatisfied: '1',
+  technologiesCount: '10+',
+}
+
 export default function About() {
   const [education, setEducation] = useState<EducationData | null>(null)
   const [certifications, setCertifications] = useState<Certification[]>([])
   const [profileText, setProfileText] = useState<ProfileData>({})
   const [loading, setLoading] = useState(true)
 
-  const defaultProfileText: ProfileData = {
-    aboutTitle: 'Who I Am',
-    aboutSubtitle: 'A passionate full stack developer dedicated to creating exceptional digital experiences',
-    bioParagraph1: "I'm a full-stack developer with a passion for building beautiful, functional, and user-centric digital products. With expertise across the entire development stack, I transform ideas into reality using modern technologies and best practices.",
-    bioParagraph2: 'My journey in tech has been driven by curiosity and a commitment to continuous learning. I specialize in creating scalable applications that not only meet business requirements but exceed user expectations.',
-    experienceYears: '1',
-    projectsCompleted: '5+',
-    clientsSatisfied: '1',
-    technologiesCount: '10+',
-  }
-
   useEffect(() => {
     // Subscribe to education structural schema node
-    const unsubscribeEdu = db.subscribe('education', (data: any) => {
+    const unsubscribeEdu = db.subscribe('education', (raw) => {
+      const data = raw as EducationData | null
       if (data) {
         setEducation({
           tenth: data.tenth ? {
@@ -100,14 +101,15 @@ export default function About() {
     })
 
     // Subscribe to certifications mapping list array
-    const unsubscribeCerts = db.subscribe('certifications', (data: any) => {
-      if (data) {
-        const certsArray = Object.entries(data).map(([id, certData]: [string, any]) => ({
+    const unsubscribeCerts = db.subscribe('certifications', (raw) => {
+      if (raw && typeof raw === 'object') {
+        const data = raw as Record<string, Partial<Certification>>
+        const certsArray = Object.entries(data).map(([id, certData]) => ({
           id,
-          title: certData.title || '',
-          issuer: certData.issuer || '',
-          year: certData.year || '',
-          credentialUrl: certData.credentialUrl || '',
+          title: certData?.title || '',
+          issuer: certData?.issuer || '',
+          year: certData?.year || '',
+          credentialUrl: certData?.credentialUrl || '',
         }))
         setCertifications(certsArray)
       } else {
@@ -116,31 +118,24 @@ export default function About() {
     })
 
     // Subscribe to profile text data fields
-    const unsubscribeProfile = db.subscribe('profile', (data: any) => {
+    const unsubscribeProfile = db.subscribe('profile', (raw) => {
+      const data = raw as Partial<ProfileData> | null
       if (data) {
         setProfileText({
-          aboutTitle: data.aboutTitle || defaultProfileText.aboutTitle,
-          aboutSubtitle: data.aboutSubtitle || defaultProfileText.aboutSubtitle,
-          bioParagraph1: data.bioParagraph1 || defaultProfileText.bioParagraph1,
-          bioParagraph2: data.bioParagraph2 || defaultProfileText.bioParagraph2,
-          experienceYears: data.experienceYears || defaultProfileText.experienceYears,
-          projectsCompleted: data.projectsCompleted || defaultProfileText.projectsCompleted,
-          clientsSatisfied: data.clientsSatisfied || defaultProfileText.clientsSatisfied,
-          technologiesCount: data.technologiesCount || defaultProfileText.technologiesCount,
+          aboutTitle: data.aboutTitle || DEFAULT_PROFILE_TEXT.aboutTitle,
+          aboutSubtitle: data.aboutSubtitle || DEFAULT_PROFILE_TEXT.aboutSubtitle,
+          bioParagraph1: data.bioParagraph1 || DEFAULT_PROFILE_TEXT.bioParagraph1,
+          bioParagraph2: data.bioParagraph2 || DEFAULT_PROFILE_TEXT.bioParagraph2,
+          experienceYears: data.experienceYears || DEFAULT_PROFILE_TEXT.experienceYears,
+          projectsCompleted: data.projectsCompleted || DEFAULT_PROFILE_TEXT.projectsCompleted,
+          clientsSatisfied: data.clientsSatisfied || DEFAULT_PROFILE_TEXT.clientsSatisfied,
+          technologiesCount: data.technologiesCount || DEFAULT_PROFILE_TEXT.technologiesCount,
         })
       } else {
-        setProfileText(defaultProfileText)
+        setProfileText(DEFAULT_PROFILE_TEXT)
       }
       setLoading(false)
     })
-
-    // Fallback if Firebase subscription mechanism is uninitialized
-    if (!unsubscribeEdu || !unsubscribeCerts || !unsubscribeProfile) {
-      setEducation(null)
-      setCertifications([])
-      setProfileText(defaultProfileText)
-      setLoading(false)
-    }
 
     return () => {
       if (unsubscribeEdu) unsubscribeEdu()
@@ -150,10 +145,10 @@ export default function About() {
   }, [])
 
   const stats = [
-    { label: 'Years Experience', value: profileText.experienceYears || defaultProfileText.experienceYears },
-    { label: 'Projects Completed', value: profileText.projectsCompleted || defaultProfileText.projectsCompleted },
-    { label: 'Clients Satisfied', value: profileText.clientsSatisfied || defaultProfileText.clientsSatisfied },
-    { label: 'Technologies', value: profileText.technologiesCount || defaultProfileText.technologiesCount },
+    { label: 'Years Experience', value: profileText.experienceYears || DEFAULT_PROFILE_TEXT.experienceYears },
+    { label: 'Projects Completed', value: profileText.projectsCompleted || DEFAULT_PROFILE_TEXT.projectsCompleted },
+    { label: 'Clients Satisfied', value: profileText.clientsSatisfied || DEFAULT_PROFILE_TEXT.clientsSatisfied },
+    { label: 'Technologies', value: profileText.technologiesCount || DEFAULT_PROFILE_TEXT.technologiesCount },
   ]
 
   const hasEducationData = education && (education.tenth || education.diploma || education.bachelors)
@@ -170,10 +165,10 @@ export default function About() {
         >
           <p className="text-primary font-semibold text-lg mb-2">About Me</p>
           <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            {profileText.aboutTitle || defaultProfileText.aboutTitle}
+            {profileText.aboutTitle || DEFAULT_PROFILE_TEXT.aboutTitle}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-            {profileText.aboutSubtitle || defaultProfileText.aboutSubtitle}
+            {profileText.aboutSubtitle || DEFAULT_PROFILE_TEXT.aboutSubtitle}
           </p>
         </motion.div>
 
@@ -187,11 +182,11 @@ export default function About() {
             className="space-y-6"
           >
             <p className="text-lg text-muted-foreground leading-relaxed">
-              {profileText.bioParagraph1 || defaultProfileText.bioParagraph1}
+              {profileText.bioParagraph1 || DEFAULT_PROFILE_TEXT.bioParagraph1}
             </p>
 
             <p className="text-lg text-muted-foreground leading-relaxed">
-              {profileText.bioParagraph2 || defaultProfileText.bioParagraph2}
+              {profileText.bioParagraph2 || DEFAULT_PROFILE_TEXT.bioParagraph2}
             </p>
 
             <motion.div

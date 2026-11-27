@@ -1,203 +1,300 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { motion, Variants } from 'framer-motion'
+import { useEffect, useState, useMemo } from 'react'
+import { motion, Variants, AnimatePresence } from 'framer-motion'
 import { db } from '@/lib/firebase-db'
+import { parseSkillsCollection, type SkillItem } from '@/lib/portfolio-data'
 
-interface Skill {
-  id: string
-  name: string
-  category: string
-  level?: number
-}
+const DEMO_SKILLS: SkillItem[] = [
+  { id: '1', name: 'React', category: 'frontend', level: 95 },
+  { id: '2', name: 'Next.js', category: 'frontend', level: 90 },
+  { id: '3', name: 'TypeScript', category: 'frontend', level: 92 },
+  { id: '4', name: 'Tailwind CSS', category: 'frontend', level: 95 },
+  { id: '5', name: 'Node.js', category: 'backend', level: 88 },
+  { id: '6', name: 'Firebase', category: 'backend', level: 85 },
+  { id: '7', name: 'PostgreSQL', category: 'database', level: 85 },
+  { id: '8', name: 'MongoDB', category: 'database', level: 80 },
+  { id: '9', name: 'Git', category: 'tools', level: 95 },
+  { id: '10', name: 'Docker', category: 'tools', level: 75 },
+]
 
-const categoryColors: { [key: string]: string } = {
-  frontend: 'from-blue-500 to-blue-600',
-  backend: 'from-purple-500 to-purple-600',
-  tools: 'from-pink-500 to-pink-600',
-  database: 'from-green-500 to-green-600',
-  other: 'from-orange-500 to-orange-600',
-}
+const FILTER_OPTIONS = [
+  { id: 'all', label: 'All Skills' },
+  { id: 'frontend', label: 'Frontend' },
+  { id: 'backend', label: 'Backend' },
+  { id: 'fullstack', label: 'Full Stack' },
+  { id: 'database', label: 'Databases' },
+  { id: 'tools', label: 'Tools' },
+  { id: 'digitalmarketing', label: 'Digital Marketing' },
+  { id: 'dataentry', label: 'Data Entry' },
+]
 
 export default function Skills() {
-  const [skills, setSkills] = useState<Skill[]>([])
+  const [skills, setSkills] = useState<SkillItem[]>([])
   const [loading, setLoading] = useState(true)
-
-  const demoSkills: Skill[] = [
-    { id: '1', name: 'React', category: 'frontend', level: 95 },
-    { id: '2', name: 'Next.js', category: 'frontend', level: 90 },
-    { id: '3', name: 'TypeScript', category: 'frontend', level: 92 },
-    { id: '4', name: 'Tailwind CSS', category: 'frontend', level: 95 },
-    { id: '5', name: 'Node.js', category: 'backend', level: 88 },
-    { id: '6', name: 'Firebase', category: 'backend', level: 85 },
-    { id: '7', name: 'PostgreSQL', category: 'database', level: 85 },
-    { id: '8', name: 'MongoDB', category: 'database', level: 80 },
-    { id: '9', name: 'Git', category: 'tools', level: 95 },
-    { id: '10', name: 'Docker', category: 'tools', level: 75 },
-  ]
+  const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
     const unsubscribe = db.subscribe('skills', (data) => {
-      if (data) {
-        const skillsArray = Object.entries(data).map(([id, skillData]: [string, any]) => ({
-          id,
-          ...skillData,
-        }))
-        setSkills(skillsArray)
+      const parsed = parseSkillsCollection(data)
+      if (parsed.length > 0) {
+        setSkills(parsed)
       } else {
-        setSkills(demoSkills)
+        setSkills(DEMO_SKILLS)
       }
       setLoading(false)
     })
-
-    if (!unsubscribe) {
-      setSkills(demoSkills)
-      setLoading(false)
-    }
 
     return () => {
       if (unsubscribe) unsubscribe()
     }
   }, [])
 
+  // Filter skills according to domain mapping rules before grouping
+  const filteredSkills = useMemo(() => {
+    return skills.filter((skill) => {
+      if (activeFilter === 'all') return true
+      const cat = (skill.category || '').toLowerCase().trim()
+
+      switch (activeFilter) {
+        case 'frontend':
+          return cat === 'frontend' || cat === 'frontend development'
+        case 'backend':
+          return cat === 'backend'
+        case 'fullstack':
+          return (
+            cat === 'frontend' ||
+            cat === 'frontend development' ||
+            cat === 'backend' ||
+            cat === 'database' ||
+            cat === 'backend & database'
+          )
+        case 'database':
+          return cat === 'database'
+        case 'tools':
+          return cat === 'tools' || cat === 'tools & others'
+        case 'digitalmarketing':
+          return cat === 'digitalmarketing' || cat === 'socialmedia' || cat === 'digital marketing'
+        case 'dataentry':
+          return cat === 'dataentry' || cat === 'data entry'
+        default:
+          return cat === activeFilter
+      }
+    })
+  }, [skills, activeFilter])
+
+  // Group skills intelligently based on the active filtration layout context
+  const displayGroups = useMemo(() => {
+    // If a granular specific filter is chosen, collect everything inside one contextual semantic category card
+    if (activeFilter !== 'all' && activeFilter !== 'fullstack') {
+      const selectedOption = FILTER_OPTIONS.find(o => o.id === activeFilter)
+      const groupLabel = selectedOption ? selectedOption.label : 'Filtered Skills'
+      return {
+        [activeFilter]: {
+          title: groupLabel,
+          icon: activeFilter === 'frontend' ? '</>' : activeFilter === 'backend' ? '⚙️' : activeFilter === 'database' ? '💾' : activeFilter === 'tools' ? '⚒️' : activeFilter === 'digitalmarketing' ? '📊' : '📝',
+          description: `Custom curated entries under ${groupLabel}`,
+          items: filteredSkills.map(s => s.name).filter(Boolean)
+        }
+      }
+    }
+
+    // Default multi-categorical breakdown for "All Skills" and "Full Stack" views
+    return filteredSkills.reduce((acc, skill) => {
+      const rawCategory = (skill.category || 'other').toLowerCase().trim()
+
+      let groupKey = 'other technical categories'
+      let title = 'Other Technologies'
+      let icon = '⚡'
+      let description = 'Technical Competencies'
+
+      if (rawCategory === 'frontend' || rawCategory === 'frontend development') {
+        groupKey = 'frontend'
+        title = 'Frontend Development'
+        icon = '</>'
+        description = 'Web UI & Frameworks'
+      } else if (rawCategory === 'backend' || rawCategory === 'backend & database') {
+        groupKey = 'backend'
+        title = 'Backend Systems'
+        icon = '⚙️'
+        description = 'Server & Microservices'
+      } else if (rawCategory === 'database') {
+        groupKey = 'database'
+        title = 'Database Architecture'
+        icon = '💾'
+        description = 'Storage & Data Layers'
+      } else if (rawCategory === 'tools' || rawCategory === 'tools & others') {
+        groupKey = 'tools'
+        title = 'Tools & Deployment'
+        icon = '⚒️'
+        description = 'Development Ecosystem'
+      } else if (rawCategory === 'programming' || rawCategory === 'programming fundamentals') {
+        groupKey = 'programming'
+        title = 'Core Fundamentals'
+        icon = '▲'
+        description = 'Algorithms & Theory'
+      } else if (rawCategory === 'data & analytics') {
+        groupKey = 'analytics'
+        title = 'Data Analytics'
+        icon = '📊'
+        description = 'Data Science & Metrics'
+      } else if (rawCategory === 'digitalmarketing' || rawCategory === 'socialmedia' || rawCategory === 'digital marketing') {
+        groupKey = 'digitalmarketing'
+        title = 'Digital Marketing'
+        icon = '📈'
+        description = 'Growth & SEO'
+      } else if (rawCategory === 'dataentry' || rawCategory === 'data entry') {
+        groupKey = 'dataentry'
+        title = 'Data Administration'
+        icon = '📝'
+        description = 'Management & Operations'
+      }
+
+      if (!acc[groupKey]) {
+        acc[groupKey] = { title, icon, description, items: [] }
+      }
+
+      if (skill.name) {
+        acc[groupKey].items.push(skill.name)
+      }
+      return acc
+    }, {} as Record<string, { title: string; icon: string; description: string; items: string[] }>)
+  }, [filteredSkills, activeFilter])
+
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
+      transition: { staggerChildren: 0.06 },
     },
   }
 
   const itemVariants: Variants = {
-    hidden: { opacity: 0, scale: 0.8 },
+    hidden: { opacity: 0, y: 15, scale: 0.97 },
     visible: {
       opacity: 1,
+      y: 0,
       scale: 1,
-      transition: { duration: 0.5 },
+      transition: { type: 'spring', stiffness: 260, damping: 25 },
     },
-  }
-
-  // Group skills by unified visual target categories to prevent layout separation
-  const groupedSkills = skills.reduce((acc, skill) => {
-    const rawCategory = (skill.category || 'other').toLowerCase().trim()
-    
-    // Map variant keys into unified UI layout categories
-    let uiCategory = rawCategory
-    if (rawCategory === 'frontend' || rawCategory === 'frontend development') {
-      uiCategory = 'frontend'
-    } else if (rawCategory === 'backend' || rawCategory === 'database' || rawCategory === 'backend & database') {
-      uiCategory = 'backend'
-    } else if (rawCategory === 'tools' || rawCategory === 'tools & others') {
-      uiCategory = 'tools'
-    } else if (rawCategory === 'programming' || rawCategory === 'programming fundamentals') {
-      uiCategory = 'programming fundamentals'
-    } else if (rawCategory === 'data & analytics') {
-      uiCategory = 'data & analytics'
-    }
-
-    if (!acc[uiCategory]) {
-      acc[uiCategory] = []
-    }
-    
-    if (skill.name) {
-      acc[uiCategory].push(skill.name)
-    }
-    return acc
-  }, {} as Record<string, string[]>)
-
-  const categoryIcons: Record<string, string> = {
-    'frontend development': '</>',
-    'backend & database': '⚙️',
-    'programming fundamentals': '▲',
-    'data & analytics': '📊',
-    'tools & others': '✕',
-    'frontend': '</>',
-    'backend': '⚙️',
-    'database': '💾',
-    'tools': '⚒️',
-  }
-
-  const categoryDescriptions: Record<string, string> = {
-    'frontend development': 'Web UI & Frameworks',
-    'backend & database': 'Server & Data Layer',
-    'programming fundamentals': 'Core Programming',
-    'data & analytics': 'Data Science',
-    'tools & others': 'Development Tools',
-    'frontend': 'Web UI & Frameworks',
-    'backend': 'Server & Data Layer',
-    'database': 'Database Systems',
-    'tools': 'Development Tools',
   }
 
   return (
     <section id="skills" className="py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Header Section */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="mb-16"
+          className="mb-16 text-center"
         >
-          <h2 className="text-5xl md:text-6xl font-bold text-white mb-4">My Skills</h2>
-          <p className="text-gray-400 text-lg">Technologies and tools I work with</p>
+          <h2 className="text-5xl md:text-6xl font-bold text-white mb-4 tracking-tight">Technical Portfolio</h2>
+          <p className="text-gray-400 text-lg max-w-xl mx-auto">Verified technologies, architectures, and systems I manage.</p>
         </motion.div>
 
+        {/* Minimalist Asymmetric Premium Filter Navigation */}
+        <div className="flex justify-center mb-16">
+          <div className="p-1 rounded-xl border border-white/5 bg-zinc-900/60 backdrop-blur-xl shadow-2xl flex flex-wrap gap-1 items-center max-w-full justify-center">
+            {FILTER_OPTIONS.map((option) => {
+              const isActive = activeFilter === option.id
+              return (
+                <button
+                  key={option.id}
+                  onClick={() => setActiveFilter(option.id)}
+                  className={`relative px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 select-none tracking-wide uppercase ${
+                    isActive
+                      ? 'text-white font-bold'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="premiumFilterGlance"
+                      className="absolute inset-0 bg-white/10 rounded-lg border border-white/10"
+                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                    />
+                  )}
+                  <span className="relative z-10">{option.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Dynamic Display Grid */}
         {loading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="text-gray-400">Loading skills...</div>
+          <div className="flex justify-center items-center py-20">
+            <div className="relative w-10 h-10 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
           </div>
         ) : (
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6"
-          >
-            {Object.entries(groupedSkills).length > 0 ? (
-              Object.entries(groupedSkills).map(([category, items]) => (
-                <motion.div
-                  key={category}
-                  variants={itemVariants}
-                  whileHover={{ y: -8, boxShadow: '0 20px 40px rgba(59, 130, 246, 0.2)' }}
-                  className="group relative p-6 rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] backdrop-blur-xl hover:border-white/20 transition-all"
-                >
-                  {/* Gradient overlay on hover */}
-                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-blue-500/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeFilter}
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              className={`grid gap-6 ${
+                activeFilter !== 'all' && activeFilter !== 'fullstack'
+                  ? 'grid-cols-1 max-w-2xl mx-auto'
+                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
+              {Object.entries(displayGroups).length > 0 ? (
+                Object.entries(displayGroups).map(([key, value]) => {
+                  if (value.items.length === 0) return null
+                  return (
+                    <motion.div
+                      key={key}
+                      variants={itemVariants}
+                      whileHover={{ y: -5, borderColor: 'rgba(255,255,255,0.15)' }}
+                      className="group relative p-8 rounded-2xl border border-white/[0.06] bg-zinc-950/40 backdrop-blur-md hover:shadow-2xl transition-all duration-300"
+                    >
+                      <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
+                      
+                      <div className="relative z-10 space-y-6">
+                        <div className="flex items-center justify-between">
+                          <span className="text-2xl p-2.5 rounded-xl bg-white/[0.03] border border-white/5 font-mono text-white">
+                            {value.icon}
+                          </span>
+                          <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 bg-zinc-900/80 px-2.5 py-1 rounded-full border border-white/5">
+                            {value.items.length} {value.items.length === 1 ? 'Item' : 'Items'}
+                          </span>
+                        </div>
 
-                  <div className="relative z-10 space-y-4">
-                    <div className="text-3xl">{categoryIcons[category.toLowerCase()] || '⚡'}</div>
-                    <div>
-                      <h3 className="text-lg font-bold text-white capitalize mb-1">
-                        {category === 'frontend development' && 'Frontend Development'}
-                        {category === 'backend' && 'Backend & Database'}
-                        {category === 'database' && 'Backend & Database'}
-                        {category === 'programming fundamentals' && 'Programming'}
-                        {category === 'data & analytics' && 'Data & Analytics'}
-                        {category === 'tools' && 'Tools & Others'}
-                        {category === 'tools & others' && 'Tools & Others'}
-                        {category === 'frontend' && 'Frontend Development'}
-                        {!['frontend development', 'backend', 'database', 'programming fundamentals', 'data & analytics', 'tools', 'tools & others', 'frontend'].includes(category) && category}
-                      </h3>
-                      <p className="text-xs text-gray-500">{categoryDescriptions[category.toLowerCase()] || 'Technical Skills'}</p>
-                    </div>
-                    <div className="space-y-2 pt-2">
-                      {items.slice(0, 5).map((skill, i) => (
-                        <p key={i} className="text-sm text-gray-300">{skill}</p>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              ))
-            ) : (
-              <div className="col-span-full text-center text-gray-400 py-8">
-                No skills data available yet
-              </div>
-            )}
-          </motion.div>
+                        <div>
+                          <h3 className="text-lg font-bold text-white tracking-tight mb-1">
+                            {value.title}
+                          </h3>
+                          <p className="text-xs text-zinc-500 font-medium">{value.description}</p>
+                        </div>
+
+                        {/* Interactive items grid inside the card */}
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
+                          {value.items.map((skill, i) => (
+                            <div 
+                              key={i} 
+                              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/[0.01] border border-white/[0.03] group-hover:border-white/[0.05] transition-colors"
+                            >
+                              <div className="w-1 h-1 rounded-full bg-blue-500/80 shadow-[0_0_8px_rgba(59,130,246,1)]" />
+                              <p className="text-sm text-zinc-300 font-medium truncate">{skill}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )
+                })
+              ) : (
+                <div className="col-span-full text-center text-zinc-500 py-16 bg-zinc-900/20 border border-white/5 rounded-2xl backdrop-blur-md font-medium text-sm">
+                  No registered operational parameters found for this sequence.
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         )}
       </div>
     </section>
