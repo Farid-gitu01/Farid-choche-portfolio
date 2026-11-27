@@ -14,32 +14,32 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#050816',
+  themeColor: '#ffffff',
 }
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.siteUrl),
   title: {
-    default: `${SITE_CONFIG.name} | ${SITE_CONFIG.defaultTitle}`,
+    default: `${SITE_CONFIG.name} | Frontend Developer`,
     template: `%s | ${SITE_CONFIG.name}`,
   },
   description:
-    'Portfolio of Farid Choche, Full Stack & Frontend Developer specializing in React, Next.js, TypeScript, and Node.js.',
+    'Portfolio of Farid Choche, Frontend Developer building clean, responsive, and user-friendly web experiences with React, Next.js, and TypeScript.',
   authors: [{ name: SITE_CONFIG.name, url: SITE_CONFIG.siteUrl }],
   openGraph: {
     type: 'website',
     locale: 'en_US',
     url: SITE_CONFIG.siteUrl,
     siteName: `${SITE_CONFIG.name} Portfolio`,
-    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.defaultTitle}`,
+    title: `${SITE_CONFIG.name} | Frontend Developer`,
     description:
-      'Portfolio of Farid Choche, Full Stack & Frontend Developer specializing in React, Next.js, TypeScript, and Node.js.',
+      'Portfolio of Farid Choche, Frontend Developer building clean, responsive, and user-friendly web experiences with React, Next.js, and TypeScript.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.defaultTitle}`,
+    title: `${SITE_CONFIG.name} | Frontend Developer`,
     description:
-      'Portfolio of Farid Choche, Full Stack & Frontend Developer specializing in React, Next.js, TypeScript, and Node.js.',
+      'Portfolio of Farid Choche, Frontend Developer building clean, responsive, and user-friendly web experiences with React, Next.js, and TypeScript.',
   },
   icons: {
     icon: [
@@ -57,8 +57,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`dark bg-background ${geistSans.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased">
+    <html lang="en" className={`bg-white text-[#111111] ${geistSans.variable} ${geistMono.variable}`}>
+      <body className="font-sans antialiased bg-white text-[#111111]">
         <MotionProvider>{children}</MotionProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

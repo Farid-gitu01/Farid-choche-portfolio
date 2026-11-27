@@ -11,7 +11,7 @@ import { AdminAuthProvider } from '@/components/AdminAuthProvider'
 export default function Page() {
   return (
     <AdminAuthProvider>
-      <main className="w-full overflow-x-clip">
+      <main className="w-full overflow-x-clip bg-white text-[#111111]">
         <Navbar />
         <Hero />
         <About />

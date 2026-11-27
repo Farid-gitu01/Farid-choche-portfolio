@@ -1,21 +1,21 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
-import { motion, Variants, AnimatePresence } from 'framer-motion'
+import { BarChart3, Code2, Database, Layers, Server, Wrench } from 'lucide-react'
 import { db } from '@/lib/firebase-db'
 import { parseSkillsCollection, type SkillItem } from '@/lib/portfolio-data'
 
 const DEMO_SKILLS: SkillItem[] = [
-  { id: '1', name: 'React', category: 'frontend', level: 95 },
-  { id: '2', name: 'Next.js', category: 'frontend', level: 90 },
-  { id: '3', name: 'TypeScript', category: 'frontend', level: 92 },
-  { id: '4', name: 'Tailwind CSS', category: 'frontend', level: 95 },
-  { id: '5', name: 'Node.js', category: 'backend', level: 88 },
-  { id: '6', name: 'Firebase', category: 'backend', level: 85 },
-  { id: '7', name: 'PostgreSQL', category: 'database', level: 85 },
-  { id: '8', name: 'MongoDB', category: 'database', level: 80 },
-  { id: '9', name: 'Git', category: 'tools', level: 95 },
-  { id: '10', name: 'Docker', category: 'tools', level: 75 },
+  { id: '1', name: 'React', category: 'frontend' },
+  { id: '2', name: 'Next.js', category: 'frontend' },
+  { id: '3', name: 'TypeScript', category: 'frontend' },
+  { id: '4', name: 'Tailwind CSS', category: 'frontend' },
+  { id: '5', name: 'Node.js', category: 'backend' },
+  { id: '6', name: 'Firebase', category: 'backend' },
+  { id: '7', name: 'PostgreSQL', category: 'database' },
+  { id: '8', name: 'MongoDB', category: 'database' },
+  { id: '9', name: 'Git', category: 'tools' },
+  { id: '10', name: 'Docker', category: 'tools' },
 ]
 
 const FILTER_OPTIONS = [
@@ -25,9 +25,24 @@ const FILTER_OPTIONS = [
   { id: 'fullstack', label: 'Full Stack' },
   { id: 'database', label: 'Databases' },
   { id: 'tools', label: 'Tools' },
-  { id: 'digitalmarketing', label: 'Digital Marketing' },
-  { id: 'dataentry', label: 'Data Entry' },
 ]
+
+function renderCategoryIcon(groupKey: string) {
+  switch (groupKey) {
+    case 'frontend':
+      return <Code2 className="w-5 h-5" aria-hidden="true" />
+    case 'backend':
+      return <Server className="w-5 h-5" aria-hidden="true" />
+    case 'database':
+      return <Database className="w-5 h-5" aria-hidden="true" />
+    case 'tools':
+      return <Wrench className="w-5 h-5" aria-hidden="true" />
+    case 'analytics':
+      return <BarChart3 className="w-5 h-5" aria-hidden="true" />
+    default:
+      return <Layers className="w-5 h-5" aria-hidden="true" />
+  }
+}
 
 export default function Skills() {
   const [skills, setSkills] = useState<SkillItem[]>([])
@@ -50,7 +65,6 @@ export default function Skills() {
     }
   }, [])
 
-  // Filter skills according to domain mapping rules before grouping
   const filteredSkills = useMemo(() => {
     return skills.filter((skill) => {
       if (activeFilter === 'all') return true
@@ -73,228 +87,174 @@ export default function Skills() {
           return cat === 'database'
         case 'tools':
           return cat === 'tools' || cat === 'tools & others'
-        case 'digitalmarketing':
-          return cat === 'digitalmarketing' || cat === 'socialmedia' || cat === 'digital marketing'
-        case 'dataentry':
-          return cat === 'dataentry' || cat === 'data entry'
         default:
           return cat === activeFilter
       }
     })
   }, [skills, activeFilter])
 
-  // Group skills intelligently based on the active filtration layout context
   const displayGroups = useMemo(() => {
-    // If a granular specific filter is chosen, collect everything inside one contextual semantic category card
     if (activeFilter !== 'all' && activeFilter !== 'fullstack') {
-      const selectedOption = FILTER_OPTIONS.find(o => o.id === activeFilter)
+      const selectedOption = FILTER_OPTIONS.find((o) => o.id === activeFilter)
       const groupLabel = selectedOption ? selectedOption.label : 'Filtered Skills'
-      return {
-        [activeFilter]: {
+      return [
+        {
+          key: activeFilter,
           title: groupLabel,
-          icon: activeFilter === 'frontend' ? '</>' : activeFilter === 'backend' ? '⚙️' : activeFilter === 'database' ? '💾' : activeFilter === 'tools' ? '⚒️' : activeFilter === 'digitalmarketing' ? '📊' : '📝',
-          description: `Custom curated entries under ${groupLabel}`,
-          items: filteredSkills.map(s => s.name).filter(Boolean)
-        }
-      }
+          description: `Core skills in ${groupLabel.toLowerCase()}`,
+          items: filteredSkills.map((s) => s.name).filter(Boolean),
+        },
+      ]
     }
 
-    // Default multi-categorical breakdown for "All Skills" and "Full Stack" views
-    return filteredSkills.reduce((acc, skill) => {
+    const grouped = filteredSkills.reduce((acc, skill) => {
       const rawCategory = (skill.category || 'other').toLowerCase().trim()
 
-      let groupKey = 'other technical categories'
+      let groupKey = 'other'
       let title = 'Other Technologies'
-      let icon = '⚡'
-      let description = 'Technical Competencies'
+      let description = 'Technical competencies'
 
       if (rawCategory === 'frontend' || rawCategory === 'frontend development') {
         groupKey = 'frontend'
         title = 'Frontend Development'
-        icon = '</>'
-        description = 'Web UI & Frameworks'
+        description = 'UI frameworks, styling & client architecture'
       } else if (rawCategory === 'backend' || rawCategory === 'backend & database') {
         groupKey = 'backend'
         title = 'Backend Systems'
-        icon = '⚙️'
-        description = 'Server & Microservices'
+        description = 'APIs, auth & server runtime'
       } else if (rawCategory === 'database') {
         groupKey = 'database'
-        title = 'Database Architecture'
-        icon = '💾'
-        description = 'Storage & Data Layers'
+        title = 'Databases'
+        description = 'Relational & NoSQL data storage'
       } else if (rawCategory === 'tools' || rawCategory === 'tools & others') {
         groupKey = 'tools'
-        title = 'Tools & Deployment'
-        icon = '⚒️'
-        description = 'Development Ecosystem'
+        title = 'Tools & Workflow'
+        description = 'Version control, containers & tooling'
       } else if (rawCategory === 'programming' || rawCategory === 'programming fundamentals') {
         groupKey = 'programming'
         title = 'Core Fundamentals'
-        icon = '▲'
-        description = 'Algorithms & Theory'
+        description = 'Languages & problem solving'
       } else if (rawCategory === 'data & analytics') {
         groupKey = 'analytics'
         title = 'Data Analytics'
-        icon = '📊'
-        description = 'Data Science & Metrics'
-      } else if (rawCategory === 'digitalmarketing' || rawCategory === 'socialmedia' || rawCategory === 'digital marketing') {
-        groupKey = 'digitalmarketing'
-        title = 'Digital Marketing'
-        icon = '📈'
-        description = 'Growth & SEO'
-      } else if (rawCategory === 'dataentry' || rawCategory === 'data entry') {
-        groupKey = 'dataentry'
-        title = 'Data Administration'
-        icon = '📝'
-        description = 'Management & Operations'
+        description = 'Data analysis & visualization'
       }
 
       if (!acc[groupKey]) {
-        acc[groupKey] = { title, icon, description, items: [] }
+        acc[groupKey] = { key: groupKey, title, description, items: [] }
       }
 
       if (skill.name) {
         acc[groupKey].items.push(skill.name)
       }
       return acc
-    }, {} as Record<string, { title: string; icon: string; description: string; items: string[] }>)
+    }, {} as Record<string, { key: string; title: string; description: string; items: string[] }>)
+
+    // Prioritize Frontend Development first
+    const priorityOrder = ['frontend', 'backend', 'database', 'tools', 'programming', 'analytics', 'other']
+    return Object.values(grouped).sort((a, b) => {
+      const ia = priorityOrder.indexOf(a.key)
+      const ib = priorityOrder.indexOf(b.key)
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+    })
   }, [filteredSkills, activeFilter])
 
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.06 },
-    },
-  }
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 15, scale: 0.97 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { type: 'spring', stiffness: 260, damping: 25 },
-    },
-  }
-
   return (
-    <section id="skills" className="py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Header Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mb-16 text-center"
-        >
-          <h2 className="text-5xl md:text-6xl font-bold text-white mb-4 tracking-tight">Technical Portfolio</h2>
-          <p className="text-gray-400 text-lg max-w-xl mx-auto">Verified technologies, architectures, and systems I manage.</p>
-        </motion.div>
+    <section id="skills" className="bg-white py-20 lg:py-24 border-t border-[#EAEAEA]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#6C3BFF]">
+              Technical Stack
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
+              Skills &amp; Technologies
+            </h2>
+            <p className="text-base text-[#666666] max-w-xl">
+              Technologies and tools I work with across frontend and full-stack development.
+            </p>
+          </div>
 
-        {/* Minimalist Asymmetric Premium Filter Navigation */}
-        <div className="flex justify-center mb-16">
-          <div className="p-1 rounded-xl border border-white/5 bg-zinc-900/60 backdrop-blur-xl shadow-2xl flex flex-wrap gap-1 items-center max-w-full justify-center">
+          {/* Filter Tabs */}
+          <div className="flex flex-wrap gap-2 lg:shrink-0">
             {FILTER_OPTIONS.map((option) => {
               const isActive = activeFilter === option.id
               return (
                 <button
+                  type="button"
                   key={option.id}
                   onClick={() => setActiveFilter(option.id)}
-                  className={`relative px-4 py-2 text-xs font-semibold rounded-lg transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 select-none tracking-wide uppercase ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3BFF] ${
                     isActive
-                      ? 'text-white font-bold'
-                      : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[#6C3BFF] text-white'
+                      : 'bg-white border border-[#EAEAEA] text-[#666666] hover:bg-[#F1EDFF] hover:text-[#6C3BFF]'
                   }`}
                 >
-                  {isActive && (
-                    <motion.div
-                      layoutId="premiumFilterGlance"
-                      className="absolute inset-0 bg-white/10 rounded-lg border border-white/10"
-                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                    />
-                  )}
-                  <span className="relative z-10">{option.label}</span>
+                  {option.label}
                 </button>
               )
             })}
           </div>
         </div>
 
-        {/* Dynamic Display Grid */}
+        {/* Cards */}
         {loading ? (
-          <div className="flex justify-center items-center py-20">
-            <div className="relative w-10 h-10 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
+          <div className="py-12 text-center text-sm text-[#666666]">
+            Loading skills...
           </div>
         ) : (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeFilter}
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              className={`grid gap-6 ${
-                activeFilter !== 'all' && activeFilter !== 'fullstack'
-                  ? 'grid-cols-1 max-w-2xl mx-auto'
-                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-              }`}
-            >
-              {Object.entries(displayGroups).length > 0 ? (
-                Object.entries(displayGroups).map(([key, value]) => {
-                  if (value.items.length === 0) return null
-                  return (
-                    <motion.div
-                      key={key}
-                      variants={itemVariants}
-                      whileHover={{ y: -5, borderColor: 'rgba(255,255,255,0.15)' }}
-                      className="group relative p-8 rounded-2xl border border-white/[0.06] bg-zinc-950/40 backdrop-blur-md hover:shadow-2xl transition-all duration-300"
-                    >
-                      <div className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
-                      
-                      <div className="relative z-10 space-y-6">
-                        <div className="flex items-center justify-between">
-                          <span className="text-2xl p-2.5 rounded-xl bg-white/[0.03] border border-white/5 font-mono text-white">
-                            {value.icon}
-                          </span>
-                          <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500 bg-zinc-900/80 px-2.5 py-1 rounded-full border border-white/5">
-                            {value.items.length} {value.items.length === 1 ? 'Item' : 'Items'}
-                          </span>
-                        </div>
-
+          <div
+            className={`grid gap-6 ${
+              activeFilter !== 'all' && activeFilter !== 'fullstack'
+                ? 'grid-cols-1 max-w-2xl'
+                : 'grid-cols-1 md:grid-cols-2'
+            }`}
+          >
+            {displayGroups.some((g) => g.items.length > 0) ? (
+              displayGroups.map((group) => {
+                if (group.items.length === 0) return null
+                return (
+                  <div
+                    key={group.key}
+                    className="p-6 sm:p-7 rounded-2xl border border-[#EAEAEA] bg-white shadow-[0_4px_24px_rgba(17,17,17,0.03)] space-y-5"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <span className="w-10 h-10 rounded-xl bg-[#F1EDFF] text-[#6C3BFF] inline-flex items-center justify-center shrink-0">
+                          {renderCategoryIcon(group.key)}
+                        </span>
                         <div>
-                          <h3 className="text-lg font-bold text-white tracking-tight mb-1">
-                            {value.title}
+                          <h3 className="text-lg font-bold text-[#111111]">
+                            {group.title}
                           </h3>
-                          <p className="text-xs text-zinc-500 font-medium">{value.description}</p>
-                        </div>
-
-                        {/* Interactive items grid inside the card */}
-                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
-                          {value.items.map((skill, i) => (
-                            <div 
-                              key={i} 
-                              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/[0.01] border border-white/[0.03] group-hover:border-white/[0.05] transition-colors"
-                            >
-                              <div className="w-1 h-1 rounded-full bg-blue-500/80 shadow-[0_0_8px_rgba(59,130,246,1)]" />
-                              <p className="text-sm text-zinc-300 font-medium truncate">{skill}</p>
-                            </div>
-                          ))}
+                          <p className="text-xs text-[#666666]">{group.description}</p>
                         </div>
                       </div>
-                    </motion.div>
-                  )
-                })
-              ) : (
-                <div className="col-span-full text-center text-zinc-500 py-16 bg-zinc-900/20 border border-white/5 rounded-2xl backdrop-blur-md font-medium text-sm">
-                  No registered operational parameters found for this sequence.
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                      <span className="text-xs font-medium text-[#6C3BFF] bg-[#F1EDFF] px-2.5 py-1 rounded-full shrink-0">
+                        {group.items.length}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-[#EAEAEA]">
+                      {group.items.map((skill, idx) => (
+                        <span
+                          key={`${skill}-${idx}`}
+                          className="px-3.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F7F9] text-sm font-medium text-[#111111]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })
+            ) : (
+              <div className="col-span-full p-8 rounded-2xl border border-[#EAEAEA] bg-white text-center text-sm text-[#666666]">
+                No skills found for this category.
+              </div>
+            )}
+          </div>
         )}
       </div>
     </section>

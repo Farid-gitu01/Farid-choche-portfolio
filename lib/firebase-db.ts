@@ -1,4 +1,5 @@
-import { database } from '@/lib/firebase'
+import { auth, database } from '@/lib/firebase'
+import { onAuthStateChanged } from 'firebase/auth'
 import {
   ref,
   get,
@@ -9,33 +10,91 @@ import {
   Unsubscribe,
 } from 'firebase/database'
 
+export interface SubscribeOptions {
+  onError?: (error: Error) => void
+}
+
+interface ChannelState {
+  subscribers: Set<{
+    callback: (data: unknown) => void
+    onError?: (error: Error) => void
+  }>
+  firebaseUnsub: Unsubscribe | null
+  hasLatest: boolean
+  latestValue: unknown
+}
+
+const activeChannels = new Map<string, ChannelState>()
+const permissionDeniedPaths = new Set<string>()
+const warnedDeniedPaths = new Set<string>()
+let authResetListenerAttached = false
+let lastAuthUid: string | null | undefined = undefined
+
+export function isPermissionDeniedError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const maybe = error as { code?: unknown; message?: unknown }
+  const code = typeof maybe.code === 'string' ? maybe.code.toLowerCase() : ''
+  const msg = typeof maybe.message === 'string' ? maybe.message.toLowerCase() : ''
+  return code === 'permission_denied' || msg.includes('permission_denied')
+}
+
 function getErrorMessage(error: unknown): string {
+  if (isPermissionDeniedError(error)) {
+    return 'Permission denied by Firebase Realtime Database security rules.'
+  }
   return error instanceof Error ? error.message : 'Unknown database error'
 }
 
+function ensureAuthStateResetListener() {
+  if (authResetListenerAttached || !auth || typeof window === 'undefined') return
+  authResetListenerAttached = true
+  onAuthStateChanged(auth, (user) => {
+    const nextUid = user?.uid ?? null
+    if (lastAuthUid !== undefined && lastAuthUid !== nextUid) {
+      permissionDeniedPaths.clear()
+      warnedDeniedPaths.clear()
+      for (const channel of activeChannels.values()) {
+        if (channel.firebaseUnsub) {
+          channel.firebaseUnsub()
+          channel.firebaseUnsub = null
+        }
+        channel.hasLatest = false
+      }
+    }
+    lastAuthUid = nextUid
+  })
+}
+
+function teardownChannelIfEmpty(path: string, channel: ChannelState) {
+  if (channel.subscribers.size > 0) return
+  if (channel.firebaseUnsub) {
+    channel.firebaseUnsub()
+    channel.firebaseUnsub = null
+  }
+  activeChannels.delete(path)
+}
+
 /**
- * Safe Firebase database operations with error handling
+ * Safe Firebase database operations with explicit PERMISSION_DENIED handling
+ * and shared listener multiplexing per path.
  */
 export const db = {
-  /**
-   * Read a single value from database
-   */
   async read<T = unknown>(path: string): Promise<T | null> {
     if (!database) {
       throw new Error('Firebase database not initialized')
     }
     try {
       const snapshot = await get(ref(database, path))
+      permissionDeniedPaths.delete(path)
       return snapshot.val() as T | null
     } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase read error at ${path}:`, error)
-      throw new Error(`Failed to read data: ${getErrorMessage(error)}`)
+      if (isPermissionDeniedError(error)) {
+        permissionDeniedPaths.add(path)
+      }
+      throw new Error(`Failed to read data at ${path}: ${getErrorMessage(error)}`)
     }
   },
 
-  /**
-   * Write/create data to database
-   */
   async create<T>(path: string, data: T): Promise<T> {
     if (!database) {
       throw new Error('Firebase database not initialized')
@@ -44,14 +103,10 @@ export const db = {
       await firebaseSet(ref(database, path), data)
       return data
     } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase create error at ${path}:`, error)
-      throw new Error(`Failed to create data: ${getErrorMessage(error)}`)
+      throw new Error(`Failed to create data at ${path}: ${getErrorMessage(error)}`)
     }
   },
 
-  /**
-   * Update existing data in database
-   */
   async update<T extends object>(path: string, data: T): Promise<T> {
     if (!database) {
       throw new Error('Firebase database not initialized')
@@ -60,14 +115,10 @@ export const db = {
       await update(ref(database, path), data)
       return data
     } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase update error at ${path}:`, error)
-      throw new Error(`Failed to update data: ${getErrorMessage(error)}`)
+      throw new Error(`Failed to update data at ${path}: ${getErrorMessage(error)}`)
     }
   },
 
-  /**
-   * Delete data from database
-   */
   async delete(path: string): Promise<boolean> {
     if (!database) {
       throw new Error('Firebase database not initialized')
@@ -76,14 +127,10 @@ export const db = {
       await remove(ref(database, path))
       return true
     } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase delete error at ${path}:`, error)
-      throw new Error(`Failed to delete data: ${getErrorMessage(error)}`)
+      throw new Error(`Failed to delete data at ${path}: ${getErrorMessage(error)}`)
     }
   },
 
-  /**
-   * Set or remove data dynamically based on content value
-   */
   async set<T>(path: string, data: T | null): Promise<T | null> {
     if (!database) {
       throw new Error('Firebase database not initialized')
@@ -96,34 +143,115 @@ export const db = {
       }
       return data
     } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase set error at ${path}:`, error)
-      throw new Error(`Failed to set data: ${getErrorMessage(error)}`)
+      throw new Error(`Failed to set data at ${path}: ${getErrorMessage(error)}`)
     }
   },
 
   /**
-   * Listen to real-time changes (returns unsubscribe function)
+   * Subscribe to real-time updates with shared per-path listeners and
+   * circuit-breaking on PERMISSION_DENIED so public fallback data does not loop or spam console errors.
    */
-  subscribe(path: string, callback: (data: unknown) => void): Unsubscribe | null {
+  subscribe(
+    path: string,
+    callback: (data: unknown) => void,
+    options?: SubscribeOptions
+  ): Unsubscribe | null {
     if (!database) {
-      console.warn('[Portfolio] Firebase database not initialized')
       callback(null)
       return null
     }
-    try {
-      return onValue(
-        ref(database, path),
-        (snapshot) => {
-          callback(snapshot.val())
-        },
-        (error) => {
-          console.error(`[Portfolio] Firebase subscribe error at ${path}:`, error)
-          callback(null)
+
+    ensureAuthStateResetListener()
+
+    if (permissionDeniedPaths.has(path)) {
+      callback(null)
+      if (options?.onError) {
+        options.onError(new Error(`Permission denied reading /${path}`))
+      }
+      return () => {}
+    }
+
+    let channel = activeChannels.get(path)
+    if (!channel) {
+      channel = {
+        subscribers: new Set(),
+        firebaseUnsub: null,
+        hasLatest: false,
+        latestValue: null,
+      }
+      activeChannels.set(path, channel)
+    }
+
+    const entry = { callback, onError: options?.onError }
+    channel.subscribers.add(entry)
+
+    if (channel.hasLatest) {
+      callback(channel.latestValue)
+    }
+
+    if (!channel.firebaseUnsub) {
+      try {
+        const currentChannel = channel
+        currentChannel.firebaseUnsub = onValue(
+          ref(database, path),
+          (snapshot) => {
+            const val = snapshot.val()
+            currentChannel.hasLatest = true
+            currentChannel.latestValue = val
+            permissionDeniedPaths.delete(path)
+            for (const sub of currentChannel.subscribers) {
+              sub.callback(val)
+            }
+          },
+          (error) => {
+            const denied = isPermissionDeniedError(error)
+            if (denied) {
+              permissionDeniedPaths.add(path)
+              if (!warnedDeniedPaths.has(path)) {
+                warnedDeniedPaths.add(path)
+                console.warn(
+                  `[Portfolio] Firebase read at "/${path}" denied by security rules; using fallback content.`
+                )
+              }
+            } else {
+              console.error(`[Portfolio] Firebase subscribe error at ${path}:`, error)
+            }
+
+            if (currentChannel.firebaseUnsub) {
+              currentChannel.firebaseUnsub()
+              currentChannel.firebaseUnsub = null
+            }
+            currentChannel.hasLatest = false
+
+            const errObj =
+              error instanceof Error ? error : new Error(getErrorMessage(error))
+            for (const sub of currentChannel.subscribers) {
+              sub.callback(null)
+              if (sub.onError) {
+                sub.onError(errObj)
+              }
+            }
+          }
+        )
+      } catch (error: unknown) {
+        console.error(`[Portfolio] Firebase subscribe setup error at ${path}:`, error)
+        callback(null)
+        if (options?.onError) {
+          options.onError(
+            error instanceof Error ? error : new Error(getErrorMessage(error))
+          )
         }
-      )
-    } catch (error: unknown) {
-      console.error(`[Portfolio] Firebase subscribe setup error at ${path}:`, error)
-      return null
+        channel.subscribers.delete(entry)
+        teardownChannelIfEmpty(path, channel)
+        return null
+      }
+    }
+
+    return () => {
+      const existing = activeChannels.get(path)
+      if (!existing) return
+      existing.subscribers.delete(entry)
+      teardownChannelIfEmpty(path, existing)
     }
   },
 }

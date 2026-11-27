@@ -10,22 +10,28 @@ import {
 
 class AuthService {
   private persistenceInitialized = false;
+  private persistencePromise: Promise<void> | null = null;
 
   async initializePersistence(): Promise<void> {
     if (!auth) {
-      console.error("Firebase Auth is not initialized");
       return;
     }
 
     if (this.persistenceInitialized) return;
+    if (this.persistencePromise) return this.persistencePromise;
 
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-      this.persistenceInitialized = true;
-      console.log("Firebase persistence enabled");
-    } catch (error) {
-      console.error("Failed to initialize persistence", error);
-    }
+    this.persistencePromise = setPersistence(auth, browserLocalPersistence)
+      .then(() => {
+        this.persistenceInitialized = true;
+      })
+      .catch((error) => {
+        console.warn("[Portfolio] Failed to initialize auth persistence:", error);
+      })
+      .finally(() => {
+        this.persistencePromise = null;
+      });
+
+    return this.persistencePromise;
   }
 
   async signIn(email: string, password: string): Promise<User> {
@@ -53,7 +59,6 @@ class AuthService {
       return credential.user;
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || "";
-      console.error("Login Error:", error);
       throw new Error(getAuthErrorMessage(code));
     }
   }
@@ -63,8 +68,7 @@ class AuthService {
 
     try {
       await firebaseSignOut(auth);
-    } catch (error: unknown) {
-      console.error("Logout Error:", error);
+    } catch {
       throw new Error("Failed to logout");
     }
   }
@@ -87,7 +91,6 @@ class AuthService {
     return onAuthStateChanged(auth, callback);
   }
 
-  // BACKWARD COMPATIBILITY
   onAuthStateChanged(callback: (user: User | null) => void) {
     return this.subscribe(callback);
   }
@@ -98,27 +101,13 @@ export const authService = new AuthService();
 function getAuthErrorMessage(code: string): string {
   const errors: Record<string, string> = {
     "auth/invalid-email": "Invalid email address",
-
-    "auth/invalid-credential":
-      "Invalid email or password",
-
-    "auth/user-disabled":
-      "This account has been disabled",
-
-    "auth/user-not-found":
-      "Account not found",
-
-    "auth/wrong-password":
-      "Invalid email or password",
-
-    "auth/too-many-requests":
-      "Too many login attempts. Please try again later",
-
-    "auth/network-request-failed":
-      "Network connection error",
-
-    "auth/internal-error":
-      "Authentication service error",
+    "auth/invalid-credential": "Invalid email or password",
+    "auth/user-disabled": "This account has been disabled",
+    "auth/user-not-found": "Account not found",
+    "auth/wrong-password": "Invalid email or password",
+    "auth/too-many-requests": "Too many login attempts. Please try again later",
+    "auth/network-request-failed": "Network connection error",
+    "auth/internal-error": "Authentication service error",
   };
 
   return errors[code] || "Login failed. Please try again.";

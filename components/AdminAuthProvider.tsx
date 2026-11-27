@@ -16,16 +16,24 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Initialize persistence first
-    authService.initializePersistence()
+    let isMounted = true
+    let unsubscribe: (() => void) | undefined
 
-    // Then set up the auth state listener
-    const unsubscribe = authService.onAuthStateChanged((currentUser) => {
-      setUser(currentUser)
-      setLoading(false)
-    })
+    const initAuth = async () => {
+      await authService.initializePersistence()
+      if (!isMounted) return
+
+      unsubscribe = authService.onAuthStateChanged((currentUser) => {
+        if (!isMounted) return
+        setUser(currentUser)
+        setLoading(false)
+      })
+    }
+
+    void initAuth()
 
     return () => {
+      isMounted = false
       if (unsubscribe) unsubscribe()
     }
   }, [])

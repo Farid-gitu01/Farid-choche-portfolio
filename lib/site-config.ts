@@ -1,7 +1,7 @@
 export const SITE_CONFIG = {
   name: 'Farid Choche',
   shortName: 'FC',
-  defaultTitle: 'Full Stack Developer',
+  defaultTitle: 'Frontend Developer',
   siteUrl: 'https://farid-choche-portfolio.vercel.app',
   github: 'https://github.com/Farid-gitu01',
   linkedin: 'https://www.linkedin.com/in/farid-choche-a410a4378',

@@ -1,0 +1,39 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "profile": {
+      ".read": true,
+      ".write": "auth != null",
+      ".validate": "newData.hasChildren()"
+    },
+    "skills": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "projects": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "education": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "certifications": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "experience": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "profileSummaries": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "messages": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}

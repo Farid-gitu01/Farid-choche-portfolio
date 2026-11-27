@@ -1,80 +1,108 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { usePathname } from 'next/navigation'
+import { Download, Menu, X } from 'lucide-react'
 import AdminProfileIcon from '@/components/AdminProfileIcon'
 import { SITE_CONFIG } from '@/lib/site-config'
 
+const NAV_LINKS = [
+  { name: 'Home', href: '/#home', id: 'home' },
+  { name: 'About', href: '/#about', id: 'about' },
+  { name: 'Skills', href: '/#skills', id: 'skills' },
+  { name: 'Projects', href: '/#projects', id: 'projects' },
+  { name: 'Experience', href: '/#experience', id: 'experience' },
+  { name: 'Contact', href: '/#contact', id: 'contact' },
+]
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('home')
+  const pathname = usePathname()
 
-  const navLinks = [
-    { name: 'Home', href: '/#home' },
-    { name: 'About', href: '/#about' },
-    { name: 'Skills', href: '/#skills' },
-    { name: 'Projects', href: '/#projects' },
-    { name: 'Experience', href: '/#experience' },
-    { name: 'Resume', href: '/resume' },
-    { name: 'Contact', href: '/#contact' },
-  ]
+  useEffect(() => {
+    if (pathname !== '/') return
+
+    const sectionIds = NAV_LINKS.map((l) => l.id)
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null)
+
+    if (elements.length === 0) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+        if (visible.length > 0 && visible[0].target.id) {
+          setActiveSection(visible[0].target.id)
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.4] }
+    )
+
+    elements.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [pathname])
+
+  const isLinkActive = (linkId: string) => {
+    if (pathname === '/projects') return linkId === 'projects'
+    if (pathname === '/') return activeSection === linkId
+    return false
+  }
 
   return (
-    <nav className="no-print fixed top-0 w-full z-50 bg-background/40 backdrop-blur-xl border-b border-white/5">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="no-print fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-sm border-b border-[#EAEAEA]">
+      <nav aria-label="Primary navigation" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
-          {/* Logo */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3 }}
-            className="text-2xl font-bold text-white shrink-0"
-          >
-            <Link href="/#home" className="inline-flex items-center">
-              <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
-                {SITE_CONFIG.shortName}
-              </span>
-              <span className="ml-2 text-sm font-normal text-gray-400">{SITE_CONFIG.name}</span>
-            </Link>
-          </motion.div>
+          {/* Left: FC Monogram / Name */}
+          <Link href="/#home" className="inline-flex items-center gap-2.5 shrink-0 group">
+            <span className="w-9 h-9 rounded-lg bg-[#6C3BFF] text-white font-bold text-sm inline-flex items-center justify-center tracking-tight">
+              {SITE_CONFIG.shortName}
+            </span>
+            <span className="font-semibold text-base text-[#111111] group-hover:text-[#6C3BFF] transition-colors">
+              {SITE_CONFIG.name}
+            </span>
+          </Link>
 
-          {/* Desktop Menu */}
-          <div className="hidden lg:flex items-center lg:gap-8 xl:gap-12">
-            {navLinks.map((link) => (
-              <motion.div
-                key={link.name}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.95 }}
-              >
+          {/* Center / Right: Navigation Links */}
+          <div className="hidden lg:flex items-center gap-7">
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.id)
+              return (
                 <Link
+                  key={link.name}
                   href={link.href}
-                  className="text-gray-300 hover:text-white transition-colors text-sm font-medium relative group whitespace-nowrap"
+                  className={`text-sm font-medium transition-colors whitespace-nowrap relative py-1 ${
+                    active
+                      ? 'text-[#6C3BFF]'
+                      : 'text-[#666666] hover:text-[#111111]'
+                  }`}
                 >
                   {link.name}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-blue-500 group-hover:w-full transition-all duration-300" />
+                  {active && (
+                    <span className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-[#6C3BFF] rounded-full" />
+                  )}
                 </Link>
-              </motion.div>
-            ))}
+              )
+            })}
           </div>
 
-          {/* CTA Button and Admin Icon */}
-          <div className="hidden lg:flex items-center gap-4 shrink-0">
-            <motion.div
-              whileHover={{ scale: 1.05, boxShadow: '0 0 30px rgba(59, 130, 246, 0.4)' }}
-              whileTap={{ scale: 0.95 }}
+          {/* Far Right: Download CV + Admin */}
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
+            <Link
+              href="/resume"
+              className="px-5 py-2.5 rounded-lg bg-[#6C3BFF] hover:bg-[#592EE0] text-white font-medium text-sm transition-colors inline-flex items-center gap-2 whitespace-nowrap"
             >
-              <Link
-                href="/resume"
-                className="px-5 lg:px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-all flex items-center gap-2 whitespace-nowrap"
-              >
-                Download Resume
-                <span aria-hidden="true">↓</span>
-              </Link>
-            </motion.div>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              Download CV
+            </Link>
             <AdminProfileIcon />
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Controls */}
           <div className="lg:hidden flex items-center gap-2">
             <AdminProfileIcon />
             <button
@@ -82,16 +110,12 @@ export default function Navbar() {
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={isOpen}
-              className="p-2 text-gray-300 hover:text-white transition-colors"
+              className="p-2 rounded-lg border border-[#EAEAEA] text-[#111111] hover:bg-[#F1EDFF] hover:text-[#6C3BFF] transition-colors"
             >
               {isOpen ? (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-5 h-5" aria-hidden="true" />
               ) : (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
+                <Menu className="w-5 h-5" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -99,35 +123,37 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="lg:hidden pb-4 space-y-2 border-t border-white/5 pt-2"
-          >
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                className="block px-4 py-2 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-sm"
-                onClick={() => setIsOpen(false)}
-              >
-                {link.name}
-              </Link>
-            ))}
-            <div className="pt-2 px-4">
+          <div className="lg:hidden pb-5 pt-3 border-t border-[#EAEAEA] space-y-1 bg-white">
+            {NAV_LINKS.map((link) => {
+              const active = isLinkActive(link.id)
+              return (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  onClick={() => setIsOpen(false)}
+                  className={`block px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#F1EDFF] text-[#6C3BFF]'
+                      : 'text-[#666666] hover:text-[#111111] hover:bg-[#F7F7F9]'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              )
+            })}
+            <div className="pt-3">
               <Link
                 href="/resume"
                 onClick={() => setIsOpen(false)}
-                className="w-full px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-all flex items-center justify-center gap-2"
+                className="w-full px-4 py-2.5 rounded-lg bg-[#6C3BFF] hover:bg-[#592EE0] text-white font-medium text-sm transition-colors flex items-center justify-center gap-2"
               >
-                Download Resume
-                <span aria-hidden="true">↓</span>
+                <Download className="w-4 h-4" aria-hidden="true" />
+                Download CV
               </Link>
             </div>
-          </motion.div>
+          </div>
         )}
-      </div>
-    </nav>
+      </nav>
+    </header>
   )
 }
