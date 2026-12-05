@@ -7,6 +7,11 @@ import Experience from '@/components/Experience'
 import Contact from '@/components/Contact'
 import Footer from '@/components/Footer'
 import { AdminAuthProvider } from '@/components/AdminAuthProvider'
+import TechStackSection from '@/components/sections/TechStackSection'
+import WorkingProjectsSection from '@/components/sections/WorkingProjectsSection'
+import MyProgressSection from '@/components/sections/MyProgressSection'
+import LearningAreaSection from '@/components/sections/LearningAreaSection'
+import SocialShowcaseSection from '@/components/sections/SocialShowcaseSection'
 
 export default function Page() {
   return (
@@ -16,8 +21,13 @@ export default function Page() {
         <Hero />
         <About />
         <Skills />
+        <TechStackSection />
         <Projects />
+        <WorkingProjectsSection />
+        <MyProgressSection />
+        <LearningAreaSection />
         <Experience />
+        <SocialShowcaseSection />
         <Contact />
         <Footer />
       </main>

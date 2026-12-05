@@ -2,38 +2,75 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "adminConfig": {
+      ".read": false,
+      ".write": false,
+      "adminUids": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      }
+    },
     "profile": {
       ".read": true,
-      ".write": "auth != null",
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)",
       ".validate": "newData.hasChildren()"
     },
     "skills": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "projects": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "education": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "certifications": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "experience": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "profileSummaries": {
       ".read": true,
-      ".write": "auth != null"
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
+    },
+    "publicProgress": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
+    },
+    "workingProjects": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
+    },
+    "techStack": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
+    },
+    "publicSocialProfiles": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
+    },
+    "publicLearningPaths": {
+      ".read": true,
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     },
     "messages": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)",
+      ".write": false,
+      "$messageId": {
+        ".write": "(auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)) || (!data.exists() && newData.hasChildren(['name', 'email', 'subject', 'message', 'createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 120 && newData.child('email').isString() && newData.child('email').val().length <= 200 && newData.child('subject').isString() && newData.child('subject').val().length <= 200 && newData.child('message').isString() && newData.child('message').val().length <= 5000)"
+      }
+    },
+    "adminData": {
+      ".read": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.token.admin === true || root.child('adminConfig/adminUids').child(auth.uid).val() === true)"
     }
   }
 }

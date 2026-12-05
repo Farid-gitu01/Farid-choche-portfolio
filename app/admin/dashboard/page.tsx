@@ -18,6 +18,31 @@ import {
   type ProjectItem,
   type SkillItem,
 } from '@/lib/portfolio-data'
+import {
+  parseEnglishRecordingsList,
+  parseEnglishTopicsList,
+  parseLearningPathsList,
+  parseProgressList,
+  parseSocialAccountsList,
+  parseSocialPostsList,
+  parseTechStackList,
+  parseWorkingProjectsList,
+  type EnglishRecordingItem,
+  type EnglishTopicItem,
+  type LearningPathEntry,
+  type ProgressEntry,
+  type SocialAccountEntry,
+  type SocialPostEntry,
+  type TechStackEntry,
+  type WorkingProjectItem,
+} from '@/lib/growth-data'
+import ProgressManager from '@/components/admin/ProgressManager'
+import WorkingProjectsManager from '@/components/admin/WorkingProjectsManager'
+import EnglishPracticeManager from '@/components/admin/EnglishPracticeManager'
+import TechStackManager from '@/components/admin/TechStackManager'
+import SocialMediaManager from '@/components/admin/SocialMediaManager'
+import LearningAreaManager from '@/components/admin/LearningAreaManager'
+import { BookOpen, Cpu, Layers, Mic, Share2, TrendingUp } from 'lucide-react'
 
 const Icons = {
   Profile: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>,
@@ -26,6 +51,12 @@ const Icons = {
   Experience: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>,
   Education: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" /><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>,
   Certifications: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138z" /></svg>,
+  Progress: () => <TrendingUp className="w-5 h-5" aria-hidden="true" />,
+  WorkingProjects: () => <Layers className="w-5 h-5" aria-hidden="true" />,
+  EnglishPractice: () => <Mic className="w-5 h-5" aria-hidden="true" />,
+  TechStack: () => <Cpu className="w-5 h-5" aria-hidden="true" />,
+  SocialMedia: () => <Share2 className="w-5 h-5" aria-hidden="true" />,
+  LearningArea: () => <BookOpen className="w-5 h-5" aria-hidden="true" />,
   Logout: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>,
   Menu: () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>,
   Close: () => <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>,
@@ -133,6 +164,16 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('profile')
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+
+  // Growth & Learning Platform state
+  const [progressItems, setProgressItems] = useState<ProgressEntry[]>([])
+  const [workingProjects, setWorkingProjects] = useState<WorkingProjectItem[]>([])
+  const [englishTopics, setEnglishTopics] = useState<EnglishTopicItem[]>([])
+  const [englishRecordings, setEnglishRecordings] = useState<EnglishRecordingItem[]>([])
+  const [techStackItems, setTechStackItems] = useState<TechStackEntry[]>([])
+  const [socialAccounts, setSocialAccounts] = useState<SocialAccountEntry[]>([])
+  const [socialPosts, setSocialPosts] = useState<SocialPostEntry[]>([])
+  const [learningPaths, setLearningPaths] = useState<LearningPathEntry[]>([])
 
   const [profileForm, setProfileForm] = useState<ProfileData>({})
   const [newSkill, setNewSkill] = useState({ name: '', category: 'frontend', level: 90 })
@@ -309,6 +350,54 @@ export default function AdminDashboard() {
       { onError: handleSubscribeError }
     )
 
+    const progressUnsub = db.subscribe(
+      'adminData/progress',
+      (raw) => setProgressItems(parseProgressList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const workingProjectsUnsub = db.subscribe(
+      'adminData/workingProjects',
+      (raw) => setWorkingProjects(parseWorkingProjectsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const englishTopicsUnsub = db.subscribe(
+      'adminData/englishPractice/topics',
+      (raw) => setEnglishTopics(parseEnglishTopicsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const englishRecordingsUnsub = db.subscribe(
+      'adminData/englishPractice/recordings',
+      (raw) => setEnglishRecordings(parseEnglishRecordingsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const techStackUnsub = db.subscribe(
+      'adminData/techStack',
+      (raw) => setTechStackItems(parseTechStackList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const socialAccountsUnsub = db.subscribe(
+      'adminData/socialMedia/accounts',
+      (raw) => setSocialAccounts(parseSocialAccountsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const socialPostsUnsub = db.subscribe(
+      'adminData/socialMedia/posts',
+      (raw) => setSocialPosts(parseSocialPostsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
+    const learningPathsUnsub = db.subscribe(
+      'adminData/learningPaths',
+      (raw) => setLearningPaths(parseLearningPathsList(raw)),
+      { onError: handleSubscribeError }
+    )
+
     return () => {
       if (profileUnsub) profileUnsub()
       if (skillsUnsub) skillsUnsub()
@@ -317,6 +406,14 @@ export default function AdminDashboard() {
       if (educationUnsub) educationUnsub()
       if (certificationsUnsub) certificationsUnsub()
       if (profileSummariesUnsub) profileSummariesUnsub()
+      if (progressUnsub) progressUnsub()
+      if (workingProjectsUnsub) workingProjectsUnsub()
+      if (englishTopicsUnsub) englishTopicsUnsub()
+      if (englishRecordingsUnsub) englishRecordingsUnsub()
+      if (techStackUnsub) techStackUnsub()
+      if (socialAccountsUnsub) socialAccountsUnsub()
+      if (socialPostsUnsub) socialPostsUnsub()
+      if (learningPathsUnsub) learningPathsUnsub()
     }
   }, [user, authLoading])
 
@@ -504,6 +601,12 @@ export default function AdminDashboard() {
     { id: 'experience', label: 'Experience Desk', icon: Icons.Experience },
     { id: 'education', label: 'Education Desk', icon: Icons.Education },
     { id: 'certifications', label: 'Certifications Log', icon: Icons.Certifications },
+    { id: 'progress', label: 'My Progress', icon: Icons.Progress },
+    { id: 'working-projects', label: 'Working Projects', icon: Icons.WorkingProjects },
+    { id: 'english-practice', label: 'English Practice (Private)', icon: Icons.EnglishPractice },
+    { id: 'tech-stack', label: 'Tech Stack Manager', icon: Icons.TechStack },
+    { id: 'social-media', label: 'Social Media', icon: Icons.SocialMedia },
+    { id: 'learning-area', label: 'Learning Area', icon: Icons.LearningArea },
   ]
 
   const handleSelectTab = (id: string) => {
@@ -1390,6 +1493,98 @@ export default function AdminDashboard() {
                   )}
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeTab === 'progress' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">My Progress</h2>
+                <p className="text-sm text-[#666666]">
+                  Track learning goals, active practice tasks, skill levels, and publish approved
+                  milestones publicly.
+                </p>
+              </div>
+              <ProgressManager items={progressItems} onStatus={showStatus} />
+            </div>
+          )}
+
+          {activeTab === 'working-projects' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Working Projects</h2>
+                <p className="text-sm text-[#666666]">
+                  Manage Landing Page Projects (L→R marquee) and Product &amp; Service-Based
+                  Projects (R→L marquee).
+                </p>
+              </div>
+              <WorkingProjectsManager items={workingProjects} onStatus={showStatus} />
+            </div>
+          )}
+
+          {activeTab === 'english-practice' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
+                  English Speaking Practice (Private)
+                </h2>
+                <p className="text-sm text-[#666666]">
+                  Private interview speaking workspace with browser voice recording and authenticated
+                  storage.
+                </p>
+              </div>
+              <EnglishPracticeManager
+                topics={englishTopics}
+                recordings={englishRecordings}
+                onStatus={showStatus}
+              />
+            </div>
+          )}
+
+          {activeTab === 'tech-stack' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
+                  Tech Stack Manager
+                </h2>
+                <p className="text-sm text-[#666666]">
+                  Curate categorized Frontend, Backend, Database, and CS Fundamentals skills with
+                  real levels and resources.
+                </p>
+              </div>
+              <TechStackManager items={techStackItems} onStatus={showStatus} />
+            </div>
+          )}
+
+          {activeTab === 'social-media' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
+                  Social Media Management
+                </h2>
+                <p className="text-sm text-[#666666]">
+                  Manage Instagram, Facebook, and Pinterest accounts, manual growth stats, and
+                  content calendar ideas.
+                </p>
+              </div>
+              <SocialMediaManager
+                accounts={socialAccounts}
+                posts={socialPosts}
+                onStatus={showStatus}
+              />
+            </div>
+          )}
+
+          {activeTab === 'learning-area' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Learning Area</h2>
+                <p className="text-sm text-[#666666]">
+                  Build hierarchical roadmaps (Path → Modules → Topics → Tasks → Resources) and
+                  resume where you left off.
+                </p>
+              </div>
+              <LearningAreaManager paths={learningPaths} onStatus={showStatus} />
             </div>
           )}
         </div>

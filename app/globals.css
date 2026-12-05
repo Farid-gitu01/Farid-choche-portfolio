@@ -95,9 +95,55 @@
   }
 }
 
+/* Continuous seamless marquee rows for Working Projects */
+@keyframes marquee-ltr {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+@keyframes marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track-ltr {
+  display: flex;
+  width: max-content;
+  animation: marquee-ltr var(--marquee-duration, 36s) linear infinite;
+  will-change: transform;
+}
+
+.marquee-track-rtl {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl var(--marquee-duration, 38s) linear infinite;
+  will-change: transform;
+}
+
+.marquee-container:hover .marquee-track-ltr,
+.marquee-container:hover .marquee-track-rtl,
+.marquee-container:focus-within .marquee-track-ltr,
+.marquee-container:focus-within .marquee-track-rtl {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .marquee-track-ltr,
+  .marquee-track-rtl {
+    animation: none !important;
+    transform: none !important;
   }
 
   *,

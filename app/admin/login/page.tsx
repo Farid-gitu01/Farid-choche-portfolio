@@ -3,16 +3,17 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { authService } from '@/lib/firebase-auth'
+import { authService, FirebaseAuthClientError } from '@/lib/firebase-auth'
 import { useAuth } from '@/components/AdminAuthProvider'
 
 export default function LoginPage() {
   const router = useRouter()
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, authError } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [errorCode, setErrorCode] = useState('')
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -24,12 +25,18 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     setError('')
+    setErrorCode('')
 
     try {
       await authService.signIn(email, password)
       router.push('/admin/dashboard')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to sign in')
+      if (err instanceof FirebaseAuthClientError) {
+        setError(err.message)
+        setErrorCode(err.code)
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to sign in')
+      }
       console.error('[Portfolio] Login error:', err)
     } finally {
       setLoading(false)
@@ -87,12 +94,17 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && (
+            {(error || authError) && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"
+                className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm space-y-1"
               >
-                {error}
+                <p>{error || authError}</p>
+                {errorCode && (
+                  <p className="text-xs font-mono text-red-600">
+                    Firebase code: {errorCode}
+                  </p>
+                )}
               </div>
             )}
 

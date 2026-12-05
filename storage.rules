@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isVerifiedAdmin() {
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        request.auth.uid in [
+          'REPLACE_WITH_DEMO_ADMIN_UID',
+          'REPLACE_WITH_PERSONAL_ADMIN_UID'
+        ]
+      );
+    }
+
+    match /public/{allPaths=**} {
+      allow read: if true;
+      allow write: if isVerifiedAdmin();
+    }
+
+    match /private/{allPaths=**} {
+      allow read, write: if isVerifiedAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
