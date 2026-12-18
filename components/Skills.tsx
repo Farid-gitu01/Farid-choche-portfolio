@@ -2,21 +2,9 @@
 
 import { useEffect, useState, useMemo } from 'react'
 import { BarChart3, Code2, Database, Layers, Server, Wrench } from 'lucide-react'
+import { Reveal } from '@/components/Reveal'
 import { db } from '@/lib/firebase-db'
 import { parseSkillsCollection, type SkillItem } from '@/lib/portfolio-data'
-
-const DEMO_SKILLS: SkillItem[] = [
-  { id: '1', name: 'React', category: 'frontend' },
-  { id: '2', name: 'Next.js', category: 'frontend' },
-  { id: '3', name: 'TypeScript', category: 'frontend' },
-  { id: '4', name: 'Tailwind CSS', category: 'frontend' },
-  { id: '5', name: 'Node.js', category: 'backend' },
-  { id: '6', name: 'Firebase', category: 'backend' },
-  { id: '7', name: 'PostgreSQL', category: 'database' },
-  { id: '8', name: 'MongoDB', category: 'database' },
-  { id: '9', name: 'Git', category: 'tools' },
-  { id: '10', name: 'Docker', category: 'tools' },
-]
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All Skills' },
@@ -50,17 +38,24 @@ export default function Skills() {
   const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
-    const unsubscribe = db.subscribe('skills', (data) => {
-      const parsed = parseSkillsCollection(data)
-      if (parsed.length > 0) {
-        setSkills(parsed)
-      } else {
-        setSkills(DEMO_SKILLS)
+    const safetyTimer = window.setTimeout(() => setLoading(false), 3500)
+    const unsubscribe = db.subscribe(
+      'skills',
+      (data) => {
+        window.clearTimeout(safetyTimer)
+        setSkills(parseSkillsCollection(data))
+        setLoading(false)
+      },
+      {
+        onError: () => {
+          window.clearTimeout(safetyTimer)
+          setLoading(false)
+        },
       }
-      setLoading(false)
-    })
+    )
 
     return () => {
+      window.clearTimeout(safetyTimer)
       if (unsubscribe) unsubscribe()
     }
   }, [])
@@ -150,8 +145,15 @@ export default function Skills() {
       return acc
     }, {} as Record<string, { key: string; title: string; description: string; items: string[] }>)
 
-    // Prioritize Frontend Development first
-    const priorityOrder = ['frontend', 'backend', 'database', 'tools', 'programming', 'analytics', 'other']
+    const priorityOrder = [
+      'frontend',
+      'backend',
+      'database',
+      'tools',
+      'programming',
+      'analytics',
+      'other',
+    ]
     return Object.values(grouped).sort((a, b) => {
       const ia = priorityOrder.indexOf(a.key)
       const ib = priorityOrder.indexOf(b.key)
@@ -160,102 +162,99 @@ export default function Skills() {
   }, [filteredSkills, activeFilter])
 
   return (
-    <section id="skills" className="bg-white py-20 lg:py-24 border-t border-[#EAEAEA]">
+    <section id="skills" className="bg-[#0A0B0F] py-20 lg:py-24 border-t border-white/10">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#6C3BFF]">
-              Technical Stack
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
-              Skills &amp; Technologies
-            </h2>
-            <p className="text-base text-[#666666] max-w-xl">
-              Technologies and tools I work with across frontend and full-stack development.
-            </p>
-          </div>
+        <Reveal>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="space-y-2">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
+                Technical Capabilities
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                Skills &amp; Technologies
+              </h2>
+              <p className="text-base text-[#9CA3AF] max-w-xl">
+                Verified skills published from your portfolio Admin CMS.
+              </p>
+            </div>
 
-          {/* Filter Tabs */}
-          <div className="flex flex-wrap gap-2 lg:shrink-0">
-            {FILTER_OPTIONS.map((option) => {
-              const isActive = activeFilter === option.id
-              return (
-                <button
-                  type="button"
-                  key={option.id}
-                  onClick={() => setActiveFilter(option.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3BFF] ${
-                    isActive
-                      ? 'bg-[#6C3BFF] text-white'
-                      : 'bg-white border border-[#EAEAEA] text-[#666666] hover:bg-[#F1EDFF] hover:text-[#6C3BFF]'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Cards */}
-        {loading ? (
-          <div className="py-12 text-center text-sm text-[#666666]">
-            Loading skills...
-          </div>
-        ) : (
-          <div
-            className={`grid gap-6 ${
-              activeFilter !== 'all' && activeFilter !== 'fullstack'
-                ? 'grid-cols-1 max-w-2xl'
-                : 'grid-cols-1 md:grid-cols-2'
-            }`}
-          >
-            {displayGroups.some((g) => g.items.length > 0) ? (
-              displayGroups.map((group) => {
-                if (group.items.length === 0) return null
+            <div className="flex flex-wrap gap-2 lg:shrink-0">
+              {FILTER_OPTIONS.map((option) => {
+                const isActive = activeFilter === option.id
                 return (
-                  <div
-                    key={group.key}
-                    className="p-6 sm:p-7 rounded-2xl border border-[#EAEAEA] bg-white shadow-[0_4px_24px_rgba(17,17,17,0.03)] space-y-5"
+                  <button
+                    type="button"
+                    key={option.id}
+                    onClick={() => setActiveFilter(option.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4FF39] ${
+                      isActive
+                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                        : 'bg-[#12141C] border border-white/10 text-[#9CA3AF] hover:border-[#B4FF39]/40 hover:text-[#B4FF39]'
+                    }`}
                   >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-3.5">
-                        <span className="w-10 h-10 rounded-xl bg-[#F1EDFF] text-[#6C3BFF] inline-flex items-center justify-center shrink-0">
-                          {renderCategoryIcon(group.key)}
-                        </span>
-                        <div>
-                          <h3 className="text-lg font-bold text-[#111111]">
-                            {group.title}
-                          </h3>
-                          <p className="text-xs text-[#666666]">{group.description}</p>
-                        </div>
-                      </div>
-                      <span className="text-xs font-medium text-[#6C3BFF] bg-[#F1EDFF] px-2.5 py-1 rounded-full shrink-0">
-                        {group.items.length}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-3 border-t border-[#EAEAEA]">
-                      {group.items.map((skill, idx) => (
-                        <span
-                          key={`${skill}-${idx}`}
-                          className="px-3.5 py-1.5 rounded-lg border border-[#EAEAEA] bg-[#F7F7F9] text-sm font-medium text-[#111111]"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                    {option.label}
+                  </button>
                 )
-              })
-            ) : (
-              <div className="col-span-full p-8 rounded-2xl border border-[#EAEAEA] bg-white text-center text-sm text-[#666666]">
-                No skills found for this category.
-              </div>
-            )}
+              })}
+            </div>
           </div>
-        )}
+
+          {loading ? (
+            <div className="py-12 text-center text-sm text-[#9CA3AF]">Loading skills...</div>
+          ) : (
+            <div
+              className={`grid gap-6 ${
+                activeFilter !== 'all' && activeFilter !== 'fullstack'
+                  ? 'grid-cols-1 max-w-2xl'
+                  : 'grid-cols-1 md:grid-cols-2'
+              }`}
+            >
+              {displayGroups.some((g) => g.items.length > 0) ? (
+                displayGroups.map((group) => {
+                  if (group.items.length === 0) return null
+                  return (
+                    <div
+                      key={group.key}
+                      className="p-6 sm:p-7 rounded-2xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/35 transition-colors space-y-5"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          <span className="w-10 h-10 rounded-xl bg-[#B4FF39]/10 text-[#B4FF39] inline-flex items-center justify-center shrink-0">
+                            {renderCategoryIcon(group.key)}
+                          </span>
+                          <div>
+                            <h3 className="text-lg font-bold text-white">{group.title}</h3>
+                            <p className="text-xs text-[#9CA3AF]">{group.description}</p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-mono font-semibold text-[#B4FF39] bg-[#B4FF39]/10 px-2.5 py-1 rounded-full shrink-0">
+                          {group.items.length}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
+                        {group.items.map((skill, idx) => (
+                          <span
+                            key={`${skill}-${idx}`}
+                            className="px-3.5 py-1.5 rounded-lg border border-white/10 bg-[#181B25] text-sm font-medium text-[#F5F7FA]"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })
+              ) : (
+                <div className="col-span-full p-8 rounded-2xl border border-white/10 bg-[#12141C] text-center text-sm text-[#9CA3AF]">
+                  {skills.length === 0
+                    ? 'No skills published yet.'
+                    : 'No skills found for this category.'}
+                </div>
+              )}
+            </div>
+          )}
+        </Reveal>
       </div>
     </section>
   )

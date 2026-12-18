@@ -35,7 +35,12 @@ export function isPermissionDeniedError(error: unknown): boolean {
   const maybe = error as { code?: unknown; message?: unknown }
   const code = typeof maybe.code === 'string' ? maybe.code.toLowerCase() : ''
   const msg = typeof maybe.message === 'string' ? maybe.message.toLowerCase() : ''
-  return code === 'permission_denied' || msg.includes('permission_denied')
+  return (
+    code === 'permission_denied' ||
+    code === 'database/permission-denied' ||
+    msg.includes('permission_denied') ||
+    msg.includes('permission denied')
+  )
 }
 
 function getErrorMessage(error: unknown): string {

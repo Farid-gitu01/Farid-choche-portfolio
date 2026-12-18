@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { authService, FirebaseAuthClientError } from '@/lib/firebase-auth'
 import { useAuth } from '@/components/AdminAuthProvider'
+import { ShieldCheck } from 'lucide-react'
 
 export default function LoginPage() {
   const router = useRouter()
-  const { user, loading: authLoading, authError } = useAuth()
+  const { user, loading: authLoading, authError, authErrorCode } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -17,7 +18,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      router.push('/admin/dashboard')
+      router.replace('/admin/dashboard')
     }
   }, [user, authLoading, router])
 
@@ -29,7 +30,7 @@ export default function LoginPage() {
 
     try {
       await authService.signIn(email, password)
-      router.push('/admin/dashboard')
+      router.replace('/admin/dashboard')
     } catch (err: unknown) {
       if (err instanceof FirebaseAuthClientError) {
         setError(err.message)
@@ -45,27 +46,35 @@ export default function LoginPage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-[#0A0B0F]">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-8 h-8 rounded-full border-4 border-[#F1EDFF] border-t-[#6C3BFF] animate-spin" />
-          <p className="text-[#666666] text-sm">Checking authentication...</p>
+          <div className="w-8 h-8 rounded-full border-4 border-white/10 border-t-[#B4FF39] animate-spin" />
+          <p className="text-[#9CA3AF] text-sm">Checking authentication...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#0A0B0F] bg-editorial-grid px-4">
       <div className="w-full max-w-md">
-        <div className="bg-white border border-[#EAEAEA] rounded-2xl p-8 shadow-[0_4px_24px_rgba(17,17,17,0.04)] space-y-6">
+        <div className="bg-[#12141C] border border-white/10 rounded-2xl p-8 neon-glow-surface space-y-6">
           <div className="space-y-2 text-center">
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111111]">Admin Login</h1>
-            <p className="text-sm text-[#666666]">Sign in to manage your portfolio</p>
+            <div className="w-11 h-11 rounded-xl bg-[#B4FF39]/10 border border-[#B4FF39]/30 text-[#B4FF39] flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">Admin Login</h1>
+            <p className="text-sm text-[#9CA3AF]">
+              Sign in with your verified Administrator credentials
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="admin-email" className="block text-sm font-semibold text-[#111111] mb-2">
+              <label
+                htmlFor="admin-email"
+                className="block text-sm font-semibold text-white mb-2"
+              >
                 Email
               </label>
               <input
@@ -74,13 +83,16 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-xl bg-white border border-[#EAEAEA] text-[#111111] placeholder-[#999999] focus:outline-none focus:ring-2 focus:ring-[#6C3BFF] transition-all text-sm"
-                placeholder="your@email.com"
+                className="w-full px-4 py-3 rounded-xl bg-[#0A0B0F] border border-white/15 text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#B4FF39] transition-all text-sm"
+                placeholder="admin@domain.com"
               />
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-sm font-semibold text-[#111111] mb-2">
+              <label
+                htmlFor="admin-password"
+                className="block text-sm font-semibold text-white mb-2"
+              >
                 Password
               </label>
               <input
@@ -89,7 +101,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-xl bg-white border border-[#EAEAEA] text-[#111111] placeholder-[#999999] focus:outline-none focus:ring-2 focus:ring-[#6C3BFF] transition-all text-sm"
+                className="w-full px-4 py-3 rounded-xl bg-[#0A0B0F] border border-white/15 text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#B4FF39] transition-all text-sm"
                 placeholder="••••••••"
               />
             </div>
@@ -97,12 +109,12 @@ export default function LoginPage() {
             {(error || authError) && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm space-y-1"
+                className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm space-y-1"
               >
                 <p>{error || authError}</p>
-                {errorCode && (
-                  <p className="text-xs font-mono text-red-600">
-                    Firebase code: {errorCode}
+                {(errorCode || authErrorCode) && (
+                  <p className="text-xs font-mono text-red-400">
+                    Firebase code: {errorCode || authErrorCode}
                   </p>
                 )}
               </div>
@@ -111,14 +123,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full px-4 py-3 rounded-xl bg-[#6C3BFF] hover:bg-[#592EE0] text-white font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full px-4 py-3 rounded-xl bg-[#B4FF39] hover:bg-[#C7FF66] text-[#0A0B0F] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
 
-          <p className="text-center text-sm text-[#666666]">
-            <Link href="/" className="text-[#6C3BFF] font-semibold hover:underline">
+          <p className="text-center text-sm text-[#9CA3AF]">
+            <Link href="/" className="text-[#B4FF39] font-semibold hover:underline">
               ← Back to Portfolio
             </Link>
           </p>

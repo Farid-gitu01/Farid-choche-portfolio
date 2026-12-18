@@ -16,7 +16,7 @@ import SocialShowcaseSection from '@/components/sections/SocialShowcaseSection'
 export default function Page() {
   return (
     <AdminAuthProvider>
-      <main className="w-full overflow-x-clip bg-white text-[#111111]">
+      <main className="w-full overflow-x-clip bg-[#0A0B0F] text-[#F5F7FA]">
         <Navbar />
         <Hero />
         <About />

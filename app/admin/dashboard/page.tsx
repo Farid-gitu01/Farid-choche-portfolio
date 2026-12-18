@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useAuth } from '@/components/AdminAuthProvider'
 import { useEffect, useState } from 'react'
 import { authService } from '@/lib/firebase-auth'
@@ -42,9 +43,28 @@ import EnglishPracticeManager from '@/components/admin/EnglishPracticeManager'
 import TechStackManager from '@/components/admin/TechStackManager'
 import SocialMediaManager from '@/components/admin/SocialMediaManager'
 import LearningAreaManager from '@/components/admin/LearningAreaManager'
-import { BookOpen, Cpu, Layers, Mic, Share2, TrendingUp } from 'lucide-react'
+import AnalyticsCharts, { type ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
+import ContactMessagesManager from '@/components/admin/ContactMessagesManager'
+import {
+  BarChart3,
+  BookOpen,
+  Cpu,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  Mail,
+  Mic,
+  Settings,
+  Share2,
+  TrendingUp,
+} from 'lucide-react'
 
 const Icons = {
+  Overview: () => <LayoutDashboard className="w-5 h-5" aria-hidden="true" />,
+  Analytics: () => <BarChart3 className="w-5 h-5" aria-hidden="true" />,
+  Resume: () => <FileText className="w-5 h-5" aria-hidden="true" />,
+  Messages: () => <Mail className="w-5 h-5" aria-hidden="true" />,
+  Settings: () => <Settings className="w-5 h-5" aria-hidden="true" />,
   Profile: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>,
   Skills: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>,
   Projects: () => <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>,
@@ -98,13 +118,13 @@ function AdminSidebar({
   onLogout: () => void
 }) {
   return (
-    <div className="flex flex-col h-full bg-white border-r border-[#EAEAEA] text-[#111111]">
-      <div className="p-6 border-b border-[#EAEAEA]">
-        <h1 className="text-xl font-bold text-[#111111] tracking-tight flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#6C3BFF]" />
+    <div className="flex flex-col h-full bg-[#12141C] border-r border-white/10 text-white">
+      <div className="p-6 border-b border-white/10">
+        <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#B4FF39]" />
           Admin Console
         </h1>
-        <p className="text-xs text-[#666666] mt-1">Portfolio CMS</p>
+        <p className="text-xs text-[#9CA3AF] mt-1">Portfolio CMS</p>
       </div>
 
       <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
@@ -118,11 +138,11 @@ function AdminSidebar({
               onClick={() => onSelectTab(item.id)}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#6C3BFF] text-white'
-                  : 'text-[#666666] hover:bg-[#F1EDFF] hover:text-[#6C3BFF]'
+                  ? 'bg-[#B4FF39] text-[#0A0B0F] font-semibold'
+                  : 'text-[#9CA3AF] hover:bg-[#B4FF39]/10 hover:text-[#B4FF39]'
               }`}
             >
-              <span className={isActive ? 'text-white' : 'text-[#666666]'}>
+              <span className={isActive ? 'text-[#0A0B0F]' : 'text-[#9CA3AF]'}>
                 <IconComponent />
               </span>
               {item.label}
@@ -131,20 +151,20 @@ function AdminSidebar({
         })}
       </nav>
 
-      <div className="p-4 border-t border-[#EAEAEA] bg-[#F7F7F9]">
+      <div className="p-4 border-t border-white/10 bg-[#0A0B0F]">
         <div className="flex items-center gap-3 px-2 mb-4">
-          <div className="w-8 h-8 rounded-full bg-[#F1EDFF] border border-[#EAEAEA] flex items-center justify-center text-xs font-bold text-[#6C3BFF] uppercase">
+          <div className="w-8 h-8 rounded-full bg-[#B4FF39]/10 border border-[#B4FF39]/30 flex items-center justify-center text-xs font-bold text-[#B4FF39] uppercase">
             {userEmail ? userEmail.substring(0, 2) : 'AD'}
           </div>
           <div className="overflow-hidden">
-            <p className="text-xs font-semibold text-[#111111] truncate">{userEmail}</p>
-            <p className="text-[10px] text-[#666666] truncate">Administrator</p>
+            <p className="text-xs font-semibold text-white truncate">{userEmail}</p>
+            <p className="text-[10px] text-[#9CA3AF] truncate">Administrator</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onLogout}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 font-medium hover:bg-red-100 transition-colors text-xs cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-300 border border-red-500/30 font-medium hover:bg-red-500/20 transition-colors text-xs cursor-pointer"
         >
           <Icons.Logout />
           Sign Out
@@ -155,14 +175,15 @@ function AdminSidebar({
 }
 
 const INPUT_CLASS =
-  'w-full px-3 py-2.5 bg-white border border-[#EAEAEA] rounded-xl text-sm text-[#111111] placeholder-[#999999] focus:outline-none focus:ring-2 focus:ring-[#6C3BFF] transition-all'
+  'w-full px-3.5 py-2.5 bg-[#0A0B0F] border border-white/15 rounded-xl text-sm text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#B4FF39] transition-all'
 
 export default function AdminDashboard() {
   const router = useRouter()
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, authErrorCode } = useAuth()
   const [data, setData] = useState<DashboardData>({})
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('profile')
+  const [activeTab, setActiveTab] = useState('overview')
+  const [learningSubTab, setLearningSubTab] = useState<'progress' | 'roadmaps'>('progress')
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
   // Growth & Learning Platform state
@@ -174,6 +195,8 @@ export default function AdminDashboard() {
   const [socialAccounts, setSocialAccounts] = useState<SocialAccountEntry[]>([])
   const [socialPosts, setSocialPosts] = useState<SocialPostEntry[]>([])
   const [learningPaths, setLearningPaths] = useState<LearningPathEntry[]>([])
+  const [messages, setMessages] = useState<ContactMessageRecord[]>([])
+  const [analyticsRaw, setAnalyticsRaw] = useState<unknown>(null)
 
   const [profileForm, setProfileForm] = useState<ProfileData>({})
   const [newSkill, setNewSkill] = useState({ name: '', category: 'frontend', level: 90 })
@@ -225,10 +248,13 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/admin/login')
+    if (authLoading || user) return
+    if (authErrorCode === 'auth/learner-not-admin') {
+      router.replace('/learner/dashboard')
+      return
     }
-  }, [user, authLoading, router])
+    router.replace('/admin/login')
+  }, [user, authLoading, authErrorCode, router])
 
   useEffect(() => {
     if (authLoading || !user) return
@@ -398,6 +424,38 @@ export default function AdminDashboard() {
       { onError: handleSubscribeError }
     )
 
+    const messagesUnsub = db.subscribe(
+      'messages',
+      (raw) => {
+        if (!raw || typeof raw !== 'object') {
+          setMessages([])
+          return
+        }
+        const parsed: ContactMessageRecord[] = Object.entries(
+          raw as Record<string, Record<string, unknown>>
+        )
+          .filter(([, val]) => Boolean(val && typeof val === 'object'))
+          .map(([id, val]) => ({
+            id,
+            name: String(val.name || ''),
+            email: String(val.email || ''),
+            subject: String(val.subject || ''),
+            message: String(val.message || ''),
+            createdAt: String(val.createdAt || ''),
+            status: (val.status === 'read' ? 'read' : 'unread') as ContactMessageRecord['status'],
+          }))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        setMessages(parsed)
+      },
+      { onError: handleSubscribeError }
+    )
+
+    const analyticsUnsub = db.subscribe(
+      'analytics',
+      (raw) => setAnalyticsRaw(raw),
+      { onError: () => undefined }
+    )
+
     return () => {
       if (profileUnsub) profileUnsub()
       if (skillsUnsub) skillsUnsub()
@@ -414,13 +472,15 @@ export default function AdminDashboard() {
       if (socialAccountsUnsub) socialAccountsUnsub()
       if (socialPostsUnsub) socialPostsUnsub()
       if (learningPathsUnsub) learningPathsUnsub()
+      if (messagesUnsub) messagesUnsub()
+      if (analyticsUnsub) analyticsUnsub()
     }
   }, [user, authLoading])
 
   const handleLogout = async () => {
     try {
       await authService.signOut()
-      router.push('/admin/login')
+      router.replace('/login')
     } catch (error) {
       console.error('Logout error:', error)
     }
@@ -581,12 +641,12 @@ export default function AdminDashboard() {
     }
   }
 
-  if (authLoading || loading) {
+  if (authLoading || (user && loading)) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-[#12141C] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-full border-4 border-[#F1EDFF] border-t-[#6C3BFF] animate-spin" />
-          <p className="text-[#666666] font-medium text-sm">Loading Portfolio Workspace...</p>
+          <div className="w-10 h-10 rounded-full border-4 border-white/10 border-t-[#B4FF39] animate-spin" />
+          <p className="text-[#9CA3AF] font-medium text-sm">Loading Portfolio Workspace...</p>
         </div>
       </div>
     )
@@ -595,18 +655,22 @@ export default function AdminDashboard() {
   if (!user) return null
 
   const navigationItems: NavItem[] = [
-    { id: 'profile', label: 'Profile Settings', icon: Icons.Profile },
-    { id: 'skills', label: 'Skills Inventory', icon: Icons.Skills },
-    { id: 'projects', label: 'Project Showcases', icon: Icons.Projects },
-    { id: 'experience', label: 'Experience Desk', icon: Icons.Experience },
-    { id: 'education', label: 'Education Desk', icon: Icons.Education },
-    { id: 'certifications', label: 'Certifications Log', icon: Icons.Certifications },
-    { id: 'progress', label: 'My Progress', icon: Icons.Progress },
+    { id: 'overview', label: 'Overview', icon: Icons.Overview },
+    { id: 'analytics', label: 'Analytics', icon: Icons.Analytics },
+    { id: 'profile', label: 'Portfolio Management', icon: Icons.Profile },
+    { id: 'projects', label: 'Projects Management', icon: Icons.Projects },
+    { id: 'skills', label: 'Skills Management', icon: Icons.Skills },
+    { id: 'experience', label: 'Experience Management', icon: Icons.Experience },
+    { id: 'education', label: 'Education Management', icon: Icons.Education },
+    { id: 'certifications', label: 'Certifications Management', icon: Icons.Certifications },
+    { id: 'resume', label: 'Resume Management', icon: Icons.Resume },
+    { id: 'messages', label: 'Contact Messages', icon: Icons.Messages },
+    { id: 'learning-management', label: 'Learning Management', icon: Icons.LearningArea },
     { id: 'working-projects', label: 'Working Projects', icon: Icons.WorkingProjects },
-    { id: 'english-practice', label: 'English Practice (Private)', icon: Icons.EnglishPractice },
-    { id: 'tech-stack', label: 'Tech Stack Manager', icon: Icons.TechStack },
-    { id: 'social-media', label: 'Social Media', icon: Icons.SocialMedia },
-    { id: 'learning-area', label: 'Learning Area', icon: Icons.LearningArea },
+    { id: 'english-practice', label: 'English Speaking Practice', icon: Icons.EnglishPractice },
+    { id: 'tech-stack', label: 'Tech Stack Management', icon: Icons.TechStack },
+    { id: 'social-media', label: 'Social Media Management', icon: Icons.SocialMedia },
+    { id: 'settings', label: 'Settings', icon: Icons.Settings },
   ]
 
   const handleSelectTab = (id: string) => {
@@ -615,7 +679,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7F9] text-[#111111] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#0A0B0F] text-white flex flex-col md:flex-row">
       <aside className="hidden md:block w-64 lg:w-72 fixed h-full inset-y-0 left-0 z-20">
         <AdminSidebar
           navigationItems={navigationItems}
@@ -626,16 +690,16 @@ export default function AdminDashboard() {
         />
       </aside>
 
-      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-white border-b border-[#EAEAEA] sticky top-0 z-30">
-        <h1 className="text-lg font-bold text-[#111111] tracking-tight flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#6C3BFF]" />
+      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-[#12141C] border-b border-white/10 sticky top-0 z-30">
+        <h1 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#B4FF39]" />
           Admin Console
         </h1>
         <button
           type="button"
           aria-label="Open admin sidebar"
           onClick={() => setMobileSidebarOpen(true)}
-          className="p-1.5 rounded-lg border border-[#EAEAEA] text-[#666666] hover:text-[#111111] hover:bg-[#F1EDFF] transition-colors"
+          className="p-1.5 rounded-lg border border-white/10 text-[#9CA3AF] hover:text-white hover:bg-[#F1EDFF] transition-colors"
         >
           <Icons.Menu />
         </button>
@@ -653,7 +717,7 @@ export default function AdminDashboard() {
                 type="button"
                 aria-label="Close admin sidebar"
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-1.5 rounded-lg bg-[#F7F7F9] border border-[#EAEAEA] text-[#666666] hover:text-[#111111]"
+                className="p-1.5 rounded-lg bg-[#0A0B0F] border border-white/10 text-[#9CA3AF] hover:text-white"
               >
                 <Icons.Close />
               </button>
@@ -676,25 +740,124 @@ export default function AdminDashboard() {
               role="status"
               className={`mb-6 px-4 py-3 rounded-xl border text-sm ${
                 statusMessage.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-red-50 border-red-200 text-red-700'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-300'
               }`}
             >
               {statusMessage.text}
             </div>
           )}
 
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-white tracking-tight">
+                    Command Overview
+                  </h2>
+                  <p className="text-sm text-[#9CA3AF]">
+                    Real-time summary of your portfolio, learning modules, and incoming inquiries.
+                  </p>
+                </div>
+                <Link
+                  href="/"
+                  className="px-4 py-2 rounded-xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 text-xs font-semibold text-white hover:text-[#B4FF39] transition-colors"
+                >
+                  Open Live Portfolio ↗
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
+                    Portfolio Projects
+                  </p>
+                  <p className="text-2xl font-bold text-white mt-1">
+                    {(data.projects?.length || 0) + workingProjects.length}
+                  </p>
+                  <p className="text-xs text-[#9CA3AF] mt-1">
+                    {data.projects?.length || 0} showcase · {workingProjects.length} working
+                  </p>
+                </div>
+
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
+                    Skills &amp; Tech Stack
+                  </p>
+                  <p className="text-2xl font-bold text-white mt-1">
+                    {(data.skills?.length || 0) + techStackItems.length}
+                  </p>
+                  <p className="text-xs text-[#9CA3AF] mt-1">
+                    {data.skills?.length || 0} core · {techStackItems.length} cataloged
+                  </p>
+                </div>
+
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
+                    Contact Inquiries
+                  </p>
+                  <p className="text-2xl font-bold text-[#B4FF39] mt-1">{messages.length}</p>
+                  <p className="text-xs text-[#9CA3AF] mt-1">
+                    {messages.filter((m) => m.status === 'unread').length} unread messages
+                  </p>
+                </div>
+
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
+                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
+                    Learning &amp; Practice
+                  </p>
+                  <p className="text-2xl font-bold text-white mt-1">
+                    {learningPaths.length + progressItems.length}
+                  </p>
+                  <p className="text-xs text-[#9CA3AF] mt-1">
+                    {englishRecordings.length} private audio logs
+                  </p>
+                </div>
+              </div>
+
+              {(data.projects?.length || 0) === 0 &&
+                (data.skills?.length || 0) === 0 &&
+                messages.length === 0 &&
+                progressItems.length === 0 && (
+                  <div className="rounded-2xl border border-dashed border-white/15 bg-[#12141C] p-8 text-center space-y-2">
+                    <h3 className="text-base font-bold text-white">
+                      Workspace Connected — Ready for Real Records
+                    </h3>
+                    <p className="text-sm text-[#9CA3AF] max-w-lg mx-auto">
+                      No sample records are preloaded. Use the sidebar modules to add your profile
+                      metadata, projects, skills, experience, and learning roadmaps.
+                    </p>
+                  </div>
+                )}
+            </div>
+          )}
+
+          {activeTab === 'analytics' && (
+            <AnalyticsCharts
+              projects={data.projects || []}
+              skills={data.skills || []}
+              workingProjects={workingProjects}
+              progressItems={progressItems}
+              learningPaths={learningPaths}
+              techStackItems={techStackItems}
+              socialAccounts={socialAccounts}
+              socialPosts={socialPosts}
+              messages={messages}
+              analyticsRaw={analyticsRaw}
+            />
+          )}
+
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <div className="mb-2">
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Profile Settings</h2>
-                <p className="text-sm text-[#666666]">Update presentation details, contact info, and social links.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Profile Settings</h2>
+                <p className="text-sm text-[#9CA3AF]">Update presentation details, contact info, and social links.</p>
               </div>
 
-              <form onSubmit={handleUpdateProfile} className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-6">
+              <form onSubmit={handleUpdateProfile} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="profile-name" className="block text-xs font-semibold text-[#111111] mb-1.5">Display Name</label>
+                    <label htmlFor="profile-name" className="block text-xs font-semibold text-white mb-1.5">Display Name</label>
                     <input
                       id="profile-name"
                       type="text"
@@ -704,7 +867,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-title" className="block text-xs font-semibold text-[#111111] mb-1.5">Professional Title</label>
+                    <label htmlFor="profile-title" className="block text-xs font-semibold text-white mb-1.5">Professional Title</label>
                     <input
                       id="profile-title"
                       type="text"
@@ -714,7 +877,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label htmlFor="profile-summary" className="block text-xs font-semibold text-[#111111] mb-1.5">Hero Summary</label>
+                    <label htmlFor="profile-summary" className="block text-xs font-semibold text-white mb-1.5">Hero Summary</label>
                     <input
                       id="profile-summary"
                       type="text"
@@ -724,7 +887,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-email" className="block text-xs font-semibold text-[#111111] mb-1.5">Email Address</label>
+                    <label htmlFor="profile-email" className="block text-xs font-semibold text-white mb-1.5">Email Address</label>
                     <input
                       id="profile-email"
                       type="email"
@@ -734,7 +897,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-phone" className="block text-xs font-semibold text-[#111111] mb-1.5">Phone Number</label>
+                    <label htmlFor="profile-phone" className="block text-xs font-semibold text-white mb-1.5">Phone Number</label>
                     <input
                       id="profile-phone"
                       type="text"
@@ -744,7 +907,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-location" className="block text-xs font-semibold text-[#111111] mb-1.5">Location</label>
+                    <label htmlFor="profile-location" className="block text-xs font-semibold text-white mb-1.5">Location</label>
                     <input
                       id="profile-location"
                       type="text"
@@ -754,7 +917,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-image" className="block text-xs font-semibold text-[#111111] mb-1.5">Profile Image Path / URL</label>
+                    <label htmlFor="profile-image" className="block text-xs font-semibold text-white mb-1.5">Profile Image Path / URL</label>
                     <input
                       id="profile-image"
                       type="text"
@@ -765,7 +928,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-github" className="block text-xs font-semibold text-[#111111] mb-1.5">GitHub URL</label>
+                    <label htmlFor="profile-github" className="block text-xs font-semibold text-white mb-1.5">GitHub URL</label>
                     <input
                       id="profile-github"
                       type="url"
@@ -775,7 +938,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-linkedin" className="block text-xs font-semibold text-[#111111] mb-1.5">LinkedIn URL</label>
+                    <label htmlFor="profile-linkedin" className="block text-xs font-semibold text-white mb-1.5">LinkedIn URL</label>
                     <input
                       id="profile-linkedin"
                       type="url"
@@ -785,7 +948,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-about-title" className="block text-xs font-semibold text-[#111111] mb-1.5">About Section Header</label>
+                    <label htmlFor="profile-about-title" className="block text-xs font-semibold text-white mb-1.5">About Section Header</label>
                     <input
                       id="profile-about-title"
                       type="text"
@@ -795,7 +958,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-about-subtitle" className="block text-xs font-semibold text-[#111111] mb-1.5">About Section Subtitle</label>
+                    <label htmlFor="profile-about-subtitle" className="block text-xs font-semibold text-white mb-1.5">About Section Subtitle</label>
                     <input
                       id="profile-about-subtitle"
                       type="text"
@@ -808,7 +971,7 @@ export default function AdminDashboard() {
 
                 <div className="space-y-4">
                   <div>
-                    <label htmlFor="profile-bio1" className="block text-xs font-semibold text-[#111111] mb-1.5">Primary Biography Paragraph</label>
+                    <label htmlFor="profile-bio1" className="block text-xs font-semibold text-white mb-1.5">Primary Biography Paragraph</label>
                     <textarea
                       id="profile-bio1"
                       rows={3}
@@ -818,7 +981,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="profile-bio2" className="block text-xs font-semibold text-[#111111] mb-1.5">Secondary Biography Paragraph</label>
+                    <label htmlFor="profile-bio2" className="block text-xs font-semibold text-white mb-1.5">Secondary Biography Paragraph</label>
                     <textarea
                       id="profile-bio2"
                       rows={3}
@@ -833,7 +996,7 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 rounded-xl bg-[#6C3BFF] text-white font-semibold hover:bg-[#592EE0] text-sm disabled:opacity-40 transition-colors cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold hover:bg-[#C7FF66] text-sm disabled:opacity-40 transition-colors cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Save Profile Changes'}
                   </button>
@@ -845,13 +1008,13 @@ export default function AdminDashboard() {
           {activeTab === 'skills' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Skills Inventory</h2>
-                <p className="text-sm text-[#666666]">Add or remove technical skills and edit role-specific resume summaries.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Skills Inventory</h2>
+                <p className="text-sm text-[#9CA3AF]">Add or remove technical skills and edit role-specific resume summaries.</p>
               </div>
 
-              <form onSubmit={handleAddSkill} className="bg-white border border-[#EAEAEA] rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+              <form onSubmit={handleAddSkill} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                 <div className="sm:col-span-2">
-                  <label htmlFor="skill-name" className="block text-xs font-semibold text-[#111111] mb-1.5">Skill Name</label>
+                  <label htmlFor="skill-name" className="block text-xs font-semibold text-white mb-1.5">Skill Name</label>
                   <input
                     id="skill-name"
                     type="text"
@@ -862,7 +1025,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="skill-category" className="block text-xs font-semibold text-[#111111] mb-1.5">Category</label>
+                  <label htmlFor="skill-category" className="block text-xs font-semibold text-white mb-1.5">Category</label>
                   <select
                     id="skill-category"
                     value={newSkill.category}
@@ -881,24 +1044,24 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="w-full px-4 py-2.5 bg-[#6C3BFF] text-white font-semibold rounded-xl hover:bg-[#592EE0] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="w-full px-4 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Add Skill'}
                   </button>
                 </div>
               </form>
 
-              <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div>
-                    <h3 className="text-lg font-bold text-[#111111]">Target Role Resume Summary</h3>
-                    <p className="text-xs text-[#666666]">Synced directly with the Resume Builder role selector.</p>
+                    <h3 className="text-lg font-bold text-white">Target Role Resume Summary</h3>
+                    <p className="text-xs text-[#9CA3AF]">Synced directly with the Resume Builder role selector.</p>
                   </div>
                   <select
                     aria-label="Target role for profile summary"
                     value={summaryRole}
                     onChange={(e) => setSummaryRole(e.target.value)}
-                    className="px-3 py-2 bg-white text-xs text-[#111111] border border-[#EAEAEA] rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3BFF] font-semibold"
+                    className="px-3 py-2 bg-[#12141C] text-xs text-white border border-white/10 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3BFF] font-semibold"
                   >
                     {SUPPORTED_ROLES.map((role) => (
                       <option key={role.id} value={role.id}>
@@ -929,7 +1092,7 @@ export default function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={actionLoading}
-                      className="px-5 py-2.5 rounded-xl bg-[#6C3BFF] text-white font-semibold hover:bg-[#592EE0] text-sm disabled:opacity-40 transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold hover:bg-[#C7FF66] text-sm disabled:opacity-40 transition-colors cursor-pointer"
                     >
                       {actionLoading ? 'Saving Summary...' : 'Save Profile Summary'}
                     </button>
@@ -937,27 +1100,27 @@ export default function AdminDashboard() {
                 </form>
               </div>
 
-              <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6">
-                <h3 className="text-lg font-bold mb-4 text-[#111111]">Active Skills</h3>
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+                <h3 className="text-lg font-bold mb-4 text-white">Active Skills</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {data.skills && data.skills.length > 0 ? (
                     data.skills.map((skill) => (
-                      <div key={skill.id} className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex justify-between items-center">
+                      <div key={skill.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex justify-between items-center">
                         <div>
-                          <span className="font-semibold text-[#111111] block">{skill.name}</span>
-                          <span className="text-[10px] bg-[#F1EDFF] px-2 py-0.5 rounded uppercase tracking-wider font-bold text-[#6C3BFF] mt-1 inline-block">{skill.category}</span>
+                          <span className="font-semibold text-white block">{skill.name}</span>
+                          <span className="text-[10px] bg-[#F1EDFF] px-2 py-0.5 rounded uppercase tracking-wider font-bold text-[#B4FF39] mt-1 inline-block">{skill.category}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('skills', skill.id)}
-                          className="text-xs text-red-700 hover:bg-red-100 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#666666] text-sm col-span-2 py-4">No skills added yet.</p>
+                    <p className="text-[#9CA3AF] text-sm col-span-2 py-4">No skills added yet.</p>
                   )}
                 </div>
               </div>
@@ -967,14 +1130,14 @@ export default function AdminDashboard() {
           {activeTab === 'projects' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Project Showcases</h2>
-                <p className="text-sm text-[#666666]">Manage portfolio project records.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Project Showcases</h2>
+                <p className="text-sm text-[#9CA3AF]">Manage portfolio project records.</p>
               </div>
 
-              <form onSubmit={handleAddProject} className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddProject} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="project-title" className="block text-xs font-semibold text-[#111111] mb-1.5">Project Title</label>
+                    <label htmlFor="project-title" className="block text-xs font-semibold text-white mb-1.5">Project Title</label>
                     <input
                       id="project-title"
                       type="text"
@@ -985,7 +1148,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="project-tech" className="block text-xs font-semibold text-[#111111] mb-1.5">Technologies (Comma Separated)</label>
+                    <label htmlFor="project-tech" className="block text-xs font-semibold text-white mb-1.5">Technologies (Comma Separated)</label>
                     <input
                       id="project-tech"
                       type="text"
@@ -998,7 +1161,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="project-desc" className="block text-xs font-semibold text-[#111111] mb-1.5">Description</label>
+                  <label htmlFor="project-desc" className="block text-xs font-semibold text-white mb-1.5">Description</label>
                   <textarea
                     id="project-desc"
                     rows={3}
@@ -1011,7 +1174,7 @@ export default function AdminDashboard() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label htmlFor="project-image" className="block text-xs font-semibold text-[#111111] mb-1.5">Image Path / URL</label>
+                    <label htmlFor="project-image" className="block text-xs font-semibold text-white mb-1.5">Image Path / URL</label>
                     <input
                       id="project-image"
                       type="text"
@@ -1022,7 +1185,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="project-link" className="block text-xs font-semibold text-[#111111] mb-1.5">Live Demo URL</label>
+                    <label htmlFor="project-link" className="block text-xs font-semibold text-white mb-1.5">Live Demo URL</label>
                     <input
                       id="project-link"
                       type="text"
@@ -1033,7 +1196,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="project-github" className="block text-xs font-semibold text-[#111111] mb-1.5">GitHub Repository URL</label>
+                    <label htmlFor="project-github" className="block text-xs font-semibold text-white mb-1.5">GitHub Repository URL</label>
                     <input
                       id="project-github"
                       type="text"
@@ -1053,7 +1216,7 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewProject({ ...newProject, featured: e.target.checked })}
                     className="w-4 h-4 rounded accent-[#6C3BFF] cursor-pointer"
                   />
-                  <label htmlFor="featured" className="text-xs font-medium text-[#111111] select-none cursor-pointer">
+                  <label htmlFor="featured" className="text-xs font-medium text-white select-none cursor-pointer">
                     Mark as Featured Project
                   </label>
                 </div>
@@ -1062,46 +1225,46 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#6C3BFF] text-white font-semibold rounded-xl hover:bg-[#592EE0] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     Add Project
                   </button>
                 </div>
               </form>
 
-              <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6">
-                <h3 className="text-lg font-bold mb-4 text-[#111111]">Active Projects</h3>
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+                <h3 className="text-lg font-bold mb-4 text-white">Active Projects</h3>
                 <div className="grid gap-3">
                   {data.projects && data.projects.length > 0 ? (
                     data.projects.map((project) => (
-                      <div key={project.id} className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
+                      <div key={project.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="font-bold text-[#111111] text-base truncate">{project.title}</h4>
+                            <h4 className="font-bold text-white text-base truncate">{project.title}</h4>
                             {project.featured && (
-                              <span className="text-[10px] tracking-wider uppercase font-bold bg-[#F1EDFF] text-[#6C3BFF] px-2 py-0.5 rounded">
+                              <span className="text-[10px] tracking-wider uppercase font-bold bg-[#F1EDFF] text-[#B4FF39] px-2 py-0.5 rounded">
                                 Featured
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-[#666666] line-clamp-2 max-w-2xl">{project.description}</p>
+                          <p className="text-xs text-[#9CA3AF] line-clamp-2 max-w-2xl">{project.description}</p>
                           <div className="flex flex-wrap gap-1 pt-1.5">
                             {project.technologies.map((tech, idx) => (
-                              <span key={idx} className="text-[11px] bg-white px-2 py-0.5 rounded text-[#666666] border border-[#EAEAEA] font-mono">{tech}</span>
+                              <span key={idx} className="text-[11px] bg-[#12141C] px-2 py-0.5 rounded text-[#9CA3AF] border border-white/10 font-mono">{tech}</span>
                             ))}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('projects', project.id)}
-                          className="text-xs text-red-700 hover:bg-red-100 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
+                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#666666] text-sm py-4">No projects added yet.</p>
+                    <p className="text-[#9CA3AF] text-sm py-4">No projects added yet.</p>
                   )}
                 </div>
               </div>
@@ -1111,14 +1274,14 @@ export default function AdminDashboard() {
           {activeTab === 'experience' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Experience Desk</h2>
-                <p className="text-sm text-[#666666]">Manage work experience and internships synced with Portfolio &amp; Resume Builder.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Experience Desk</h2>
+                <p className="text-sm text-[#9CA3AF]">Manage work experience and internships synced with Portfolio &amp; Resume Builder.</p>
               </div>
 
-              <form onSubmit={handleAddExperience} className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddExperience} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="exp-role" className="block text-xs font-semibold text-[#111111] mb-1.5">Role / Position</label>
+                    <label htmlFor="exp-role" className="block text-xs font-semibold text-white mb-1.5">Role / Position</label>
                     <input
                       id="exp-role"
                       type="text"
@@ -1129,7 +1292,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="exp-company" className="block text-xs font-semibold text-[#111111] mb-1.5">Company / Organization</label>
+                    <label htmlFor="exp-company" className="block text-xs font-semibold text-white mb-1.5">Company / Organization</label>
                     <input
                       id="exp-company"
                       type="text"
@@ -1140,7 +1303,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="exp-duration" className="block text-xs font-semibold text-[#111111] mb-1.5">Duration</label>
+                    <label htmlFor="exp-duration" className="block text-xs font-semibold text-white mb-1.5">Duration</label>
                     <input
                       id="exp-duration"
                       type="text"
@@ -1151,7 +1314,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="exp-category" className="block text-xs font-semibold text-[#111111] mb-1.5">Resume Role Filter</label>
+                    <label htmlFor="exp-category" className="block text-xs font-semibold text-white mb-1.5">Resume Role Filter</label>
                     <select
                       id="exp-category"
                       value={newExperience.category}
@@ -1169,7 +1332,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label htmlFor="exp-description" className="block text-xs font-semibold text-[#111111] mb-1.5">Responsibilities &amp; Impact</label>
+                  <label htmlFor="exp-description" className="block text-xs font-semibold text-white mb-1.5">Responsibilities &amp; Impact</label>
                   <textarea
                     id="exp-description"
                     rows={3}
@@ -1184,37 +1347,37 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#6C3BFF] text-white font-semibold rounded-xl hover:bg-[#592EE0] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Add Experience Entry'}
                   </button>
                 </div>
               </form>
 
-              <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6">
-                <h3 className="text-lg font-bold mb-4 text-[#111111]">Active Experience Entries</h3>
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+                <h3 className="text-lg font-bold mb-4 text-white">Active Experience Entries</h3>
                 <div className="grid gap-3">
                   {data.experience && data.experience.length > 0 ? (
                     data.experience.map((exp) => (
-                      <div key={exp.id} className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
+                      <div key={exp.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
                         <div className="space-y-1 min-w-0">
-                          <h4 className="font-bold text-[#111111] text-base">
+                          <h4 className="font-bold text-white text-base">
                             {exp.role}{exp.company ? ` — ${exp.company}` : ''}
                           </h4>
-                          <p className="text-xs text-[#6C3BFF] font-mono">{exp.duration}</p>
-                          <p className="text-xs text-[#666666] max-w-2xl">{exp.description}</p>
+                          <p className="text-xs text-[#B4FF39] font-mono">{exp.duration}</p>
+                          <p className="text-xs text-[#9CA3AF] max-w-2xl">{exp.description}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('experience', exp.id)}
-                          className="text-xs text-red-700 hover:bg-red-100 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
+                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#666666] text-sm py-4">No experience entries saved yet.</p>
+                    <p className="text-[#9CA3AF] text-sm py-4">No experience entries saved yet.</p>
                   )}
                 </div>
               </div>
@@ -1224,16 +1387,16 @@ export default function AdminDashboard() {
           {activeTab === 'education' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Education Desk</h2>
-                <p className="text-sm text-[#666666]">Configure academic records.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Education Desk</h2>
+                <p className="text-sm text-[#9CA3AF]">Configure academic records.</p>
               </div>
 
               <form onSubmit={handleUpdateEducation} className="space-y-6">
-                <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#6C3BFF]">10th Grade / Secondary School</h3>
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#B4FF39]">10th Grade / Secondary School</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <label htmlFor="edu-tenth-school" className="block text-xs font-semibold text-[#111111] mb-1.5">School Name</label>
+                      <label htmlFor="edu-tenth-school" className="block text-xs font-semibold text-white mb-1.5">School Name</label>
                       <input
                         id="edu-tenth-school"
                         type="text"
@@ -1243,7 +1406,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-tenth-board" className="block text-xs font-semibold text-[#111111] mb-1.5">Board</label>
+                      <label htmlFor="edu-tenth-board" className="block text-xs font-semibold text-white mb-1.5">Board</label>
                       <input
                         id="edu-tenth-board"
                         type="text"
@@ -1253,7 +1416,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-tenth-pct" className="block text-xs font-semibold text-[#111111] mb-1.5">Percentage</label>
+                      <label htmlFor="edu-tenth-pct" className="block text-xs font-semibold text-white mb-1.5">Percentage</label>
                       <input
                         id="edu-tenth-pct"
                         type="text"
@@ -1263,7 +1426,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-tenth-year" className="block text-xs font-semibold text-[#111111] mb-1.5">Year</label>
+                      <label htmlFor="edu-tenth-year" className="block text-xs font-semibold text-white mb-1.5">Year</label>
                       <input
                         id="edu-tenth-year"
                         type="text"
@@ -1275,11 +1438,11 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#6C3BFF]">Polytechnic / Diploma</h3>
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#B4FF39]">Polytechnic / Diploma</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                      <label htmlFor="edu-diploma-inst" className="block text-xs font-semibold text-[#111111] mb-1.5">Institute Name</label>
+                      <label htmlFor="edu-diploma-inst" className="block text-xs font-semibold text-white mb-1.5">Institute Name</label>
                       <input
                         id="edu-diploma-inst"
                         type="text"
@@ -1289,7 +1452,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-diploma-branch" className="block text-xs font-semibold text-[#111111] mb-1.5">Branch</label>
+                      <label htmlFor="edu-diploma-branch" className="block text-xs font-semibold text-white mb-1.5">Branch</label>
                       <input
                         id="edu-diploma-branch"
                         type="text"
@@ -1299,7 +1462,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-diploma-pct" className="block text-xs font-semibold text-[#111111] mb-1.5">Percentage</label>
+                      <label htmlFor="edu-diploma-pct" className="block text-xs font-semibold text-white mb-1.5">Percentage</label>
                       <input
                         id="edu-diploma-pct"
                         type="text"
@@ -1309,7 +1472,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-diploma-year" className="block text-xs font-semibold text-[#111111] mb-1.5">Year</label>
+                      <label htmlFor="edu-diploma-year" className="block text-xs font-semibold text-white mb-1.5">Year</label>
                       <input
                         id="edu-diploma-year"
                         type="text"
@@ -1321,11 +1484,11 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#6C3BFF]">Bachelor&apos;s Degree</h3>
+                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#B4FF39]">Bachelor&apos;s Degree</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div>
-                      <label htmlFor="edu-bach-college" className="block text-xs font-semibold text-[#111111] mb-1.5">College / University</label>
+                      <label htmlFor="edu-bach-college" className="block text-xs font-semibold text-white mb-1.5">College / University</label>
                       <input
                         id="edu-bach-college"
                         type="text"
@@ -1335,7 +1498,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-bach-degree" className="block text-xs font-semibold text-[#111111] mb-1.5">Degree</label>
+                      <label htmlFor="edu-bach-degree" className="block text-xs font-semibold text-white mb-1.5">Degree</label>
                       <input
                         id="edu-bach-degree"
                         type="text"
@@ -1345,7 +1508,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-bach-branch" className="block text-xs font-semibold text-[#111111] mb-1.5">Branch</label>
+                      <label htmlFor="edu-bach-branch" className="block text-xs font-semibold text-white mb-1.5">Branch</label>
                       <input
                         id="edu-bach-branch"
                         type="text"
@@ -1355,7 +1518,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-bach-cgpa" className="block text-xs font-semibold text-[#111111] mb-1.5">CGPA</label>
+                      <label htmlFor="edu-bach-cgpa" className="block text-xs font-semibold text-white mb-1.5">CGPA</label>
                       <input
                         id="edu-bach-cgpa"
                         type="text"
@@ -1365,7 +1528,7 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edu-bach-year" className="block text-xs font-semibold text-[#111111] mb-1.5">Year</label>
+                      <label htmlFor="edu-bach-year" className="block text-xs font-semibold text-white mb-1.5">Year</label>
                       <input
                         id="edu-bach-year"
                         type="text"
@@ -1381,7 +1544,7 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-6 py-3 bg-[#6C3BFF] hover:bg-[#592EE0] font-semibold text-white text-sm rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
+                    className="px-6 py-3 bg-[#B4FF39] hover:bg-[#C7FF66] font-semibold text-white text-sm rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Save Education Details'}
                   </button>
@@ -1393,14 +1556,14 @@ export default function AdminDashboard() {
           {activeTab === 'certifications' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Certifications Log</h2>
-                <p className="text-sm text-[#666666]">Add and manage verified certifications.</p>
+                <h2 className="text-2xl font-bold text-white tracking-tight">Certifications Log</h2>
+                <p className="text-sm text-[#9CA3AF]">Add and manage verified certifications.</p>
               </div>
 
-              <form onSubmit={handleAddCertification} className="bg-white border border-[#EAEAEA] rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddCertification} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="cert-title" className="block text-xs font-semibold text-[#111111] mb-1.5">Certification Title</label>
+                    <label htmlFor="cert-title" className="block text-xs font-semibold text-white mb-1.5">Certification Title</label>
                     <input
                       id="cert-title"
                       type="text"
@@ -1410,7 +1573,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="cert-issuer" className="block text-xs font-semibold text-[#111111] mb-1.5">Issuing Organization</label>
+                    <label htmlFor="cert-issuer" className="block text-xs font-semibold text-white mb-1.5">Issuing Organization</label>
                     <input
                       id="cert-issuer"
                       type="text"
@@ -1423,7 +1586,7 @@ export default function AdminDashboard() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label htmlFor="cert-year" className="block text-xs font-semibold text-[#111111] mb-1.5">Year</label>
+                    <label htmlFor="cert-year" className="block text-xs font-semibold text-white mb-1.5">Year</label>
                     <input
                       id="cert-year"
                       type="text"
@@ -1433,7 +1596,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label htmlFor="cert-url" className="block text-xs font-semibold text-[#111111] mb-1.5">Credential URL</label>
+                    <label htmlFor="cert-url" className="block text-xs font-semibold text-white mb-1.5">Credential URL</label>
                     <input
                       id="cert-url"
                       type="text"
@@ -1448,22 +1611,22 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#6C3BFF] text-white font-semibold rounded-xl hover:bg-[#592EE0] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     Add Certification
                   </button>
                 </div>
               </form>
 
-              <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6">
-                <h3 className="text-lg font-bold mb-4 text-[#111111]">Active Certifications</h3>
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+                <h3 className="text-lg font-bold mb-4 text-white">Active Certifications</h3>
                 <div className="grid gap-3">
                   {data.certifications && data.certifications.length > 0 ? (
                     data.certifications.map((cert) => (
-                      <div key={cert.id} className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div key={cert.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div className="min-w-0">
-                          <h4 className="font-bold text-[#111111] text-base truncate">{cert.title}</h4>
-                          <p className="text-xs text-[#666666] font-medium flex items-center gap-1.5 pt-0.5">
+                          <h4 className="font-bold text-white text-base truncate">{cert.title}</h4>
+                          <p className="text-xs text-[#9CA3AF] font-medium flex items-center gap-1.5 pt-0.5">
                             <span>{cert.issuer}</span>
                             <span className="w-1 h-1 rounded-full bg-[#CCCCCC]" />
                             <span>{cert.year}</span>
@@ -1473,7 +1636,7 @@ export default function AdminDashboard() {
                               href={cert.credentialUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs text-[#6C3BFF] hover:underline block pt-1 truncate max-w-xl"
+                              className="text-xs text-[#B4FF39] hover:underline block pt-1 truncate max-w-xl"
                             >
                               {cert.credentialUrl}
                             </a>
@@ -1482,38 +1645,149 @@ export default function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('certifications', cert.id)}
-                          className="text-xs text-red-700 hover:bg-red-100 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
+                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#666666] text-sm py-4">No active certifications populated.</p>
+                    <p className="text-[#9CA3AF] text-sm py-4">No active certifications populated.</p>
                   )}
                 </div>
               </div>
             </div>
           )}
 
-          {activeTab === 'progress' && (
+          {activeTab === 'resume' && (
             <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">My Progress</h2>
-                <p className="text-sm text-[#666666]">
-                  Track learning goals, active practice tasks, skill levels, and publish approved
-                  milestones publicly.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-white tracking-tight">
+                    Resume Management
+                  </h2>
+                  <p className="text-sm text-[#9CA3AF]">
+                    Tailor role-specific executive summaries used across the ATS and HR resume
+                    exports.
+                  </p>
+                </div>
+                <Link
+                  href="/resume"
+                  className="px-5 py-2.5 bg-[#B4FF39] hover:bg-[#C7FF66] text-[#0A0B0F] font-semibold rounded-xl text-sm transition-colors"
+                >
+                  Open Live Resume Builder ↗
+                </Link>
               </div>
-              <ProgressManager items={progressItems} onStatus={showStatus} />
+
+              <form
+                onSubmit={handleSaveProfileSummary}
+                className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-5"
+              >
+                <div>
+                  <label
+                    htmlFor="resume-role-select"
+                    className="block text-xs font-semibold text-white mb-1.5"
+                  >
+                    Target Role
+                  </label>
+                  <select
+                    id="resume-role-select"
+                    value={summaryRole}
+                    onChange={(e) => setSummaryRole(e.target.value)}
+                    className={INPUT_CLASS}
+                  >
+                    {SUPPORTED_ROLES.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="resume-role-summary"
+                    className="block text-xs font-semibold text-white mb-1.5"
+                  >
+                    Role Summary Text
+                  </label>
+                  <textarea
+                    id="resume-role-summary"
+                    rows={4}
+                    value={summaryText}
+                    onChange={(e) =>
+                      setSummaryDrafts({ ...summaryDrafts, [summaryRole]: e.target.value })
+                    }
+                    className={INPUT_CLASS}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                >
+                  Save Resume Summary
+                </button>
+              </form>
+            </div>
+          )}
+
+          {activeTab === 'messages' && (
+            <ContactMessagesManager messages={messages} onStatus={showStatus} />
+          )}
+
+          {activeTab === 'learning-management' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold text-white tracking-tight">
+                    Learning Management
+                  </h2>
+                  <p className="text-sm text-[#9CA3AF]">
+                    Manage public learning milestones and structured portfolio learning roadmaps.
+                  </p>
+                </div>
+
+                <div className="inline-flex rounded-xl border border-white/10 bg-[#12141C] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setLearningSubTab('progress')}
+                    className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      learningSubTab === 'progress'
+                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                        : 'text-[#9CA3AF] hover:text-white'
+                    }`}
+                  >
+                    My Progress ({progressItems.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLearningSubTab('roadmaps')}
+                    className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                      learningSubTab === 'roadmaps'
+                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                        : 'text-[#9CA3AF] hover:text-white'
+                    }`}
+                  >
+                    Learning Roadmaps ({learningPaths.length})
+                  </button>
+                </div>
+              </div>
+
+              {learningSubTab === 'progress' ? (
+                <ProgressManager items={progressItems} onStatus={showStatus} />
+              ) : (
+                <LearningAreaManager paths={learningPaths} onStatus={showStatus} />
+              )}
             </div>
           )}
 
           {activeTab === 'working-projects' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Working Projects</h2>
-                <p className="text-sm text-[#666666]">
+                <h2 className="text-2xl font-bold text-white tracking-tight">Working Projects</h2>
+                <p className="text-sm text-[#9CA3AF]">
                   Manage Landing Page Projects (L→R marquee) and Product &amp; Service-Based
                   Projects (R→L marquee).
                 </p>
@@ -1525,10 +1799,10 @@ export default function AdminDashboard() {
           {activeTab === 'english-practice' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
+                <h2 className="text-2xl font-bold text-white tracking-tight">
                   English Speaking Practice (Private)
                 </h2>
-                <p className="text-sm text-[#666666]">
+                <p className="text-sm text-[#9CA3AF]">
                   Private interview speaking workspace with browser voice recording and authenticated
                   storage.
                 </p>
@@ -1544,10 +1818,10 @@ export default function AdminDashboard() {
           {activeTab === 'tech-stack' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
-                  Tech Stack Manager
+                <h2 className="text-2xl font-bold text-white tracking-tight">
+                  Tech Stack Management
                 </h2>
-                <p className="text-sm text-[#666666]">
+                <p className="text-sm text-[#9CA3AF]">
                   Curate categorized Frontend, Backend, Database, and CS Fundamentals skills with
                   real levels and resources.
                 </p>
@@ -1559,10 +1833,10 @@ export default function AdminDashboard() {
           {activeTab === 'social-media' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">
+                <h2 className="text-2xl font-bold text-white tracking-tight">
                   Social Media Management
                 </h2>
-                <p className="text-sm text-[#666666]">
+                <p className="text-sm text-[#9CA3AF]">
                   Manage Instagram, Facebook, and Pinterest accounts, manual growth stats, and
                   content calendar ideas.
                 </p>
@@ -1575,16 +1849,44 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {activeTab === 'learning-area' && (
+          {activeTab === 'settings' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Learning Area</h2>
-                <p className="text-sm text-[#666666]">
-                  Build hierarchical roadmaps (Path → Modules → Topics → Tasks → Resources) and
-                  resume where you left off.
+                <h2 className="text-2xl font-bold text-white tracking-tight">Admin Settings</h2>
+                <p className="text-sm text-[#9CA3AF]">
+                  Active Firebase session diagnostics and environment isolation details.
                 </p>
               </div>
-              <LearningAreaManager paths={learningPaths} onStatus={showStatus} />
+
+              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
+                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Signed-In Admin</p>
+                    <p className="font-semibold text-white mt-1 break-all">
+                      {user.email || 'Unknown'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
+                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Verified UID</p>
+                    <p className="font-mono text-xs text-[#B4FF39] mt-1 break-all">{user.uid}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
+                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Firebase Project</p>
+                    <p className="font-mono text-xs text-white mt-1">
+                      {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'Not configured'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
+                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">
+                      Environment Separation
+                    </p>
+                    <p className="text-xs text-[#D1D5DB] mt-1">
+                      Admin writes `/adminData/*` and public portfolio nodes; Learner Studio is
+                      isolated under `/learnerData/&lt;learnerUid&gt;`.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

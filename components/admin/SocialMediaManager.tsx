@@ -270,13 +270,13 @@ export default function SocialMediaManager({
   return (
     <div className="space-y-6">
       {/* Integration Notice */}
-      <div className="rounded-2xl border border-[#6C3BFF]/25 bg-[#FAF8FF] p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-[#6C3BFF] shrink-0 mt-0.5" />
-        <div className="text-sm text-[#444444]">
-          <p className="font-semibold text-[#111111]">
+      <div className="rounded-2xl border border-[#B4FF39]/30 bg-[#B4FF39]/5 p-4 flex items-start gap-3">
+        <Info className="w-5 h-5 text-[#B4FF39] shrink-0 mt-0.5" />
+        <div className="text-sm text-[#D1D5DB]">
+          <p className="font-semibold text-white">
             Manual Social Media Management Mode (Instagram, Facebook, Pinterest)
           </p>
-          <p className="mt-0.5 text-[#666666]">
+          <p className="mt-0.5 text-[#9CA3AF]">
             External Meta / Pinterest OAuth credentials are not configured, so accounts, metrics,
             and content calendar schedules are tracked manually here. Only accounts explicitly marked
             Public appear in the portfolio showcase.
@@ -308,10 +308,10 @@ export default function SocialMediaManager({
           <form onSubmit={handleSaveAccount} className={ADMIN_CARD_CLASS}>
             <div className="flex items-center justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-lg font-bold text-[#111111]">
+                <h2 className="text-lg font-bold text-white">
                   {editingAccountId ? 'Edit Social Account' : 'Add Social Account'}
                 </h2>
-                <p className="text-sm text-[#666666]">
+                <p className="text-sm text-[#9CA3AF]">
                   Track your Instagram, Facebook, and Pinterest profiles and choose whether they
                   appear publicly.
                 </p>
@@ -325,7 +325,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">Platform</label>
+                <label className="block text-sm font-medium text-white mb-1.5">Platform</label>
                 <select
                   value={platform}
                   onChange={(e) => setPlatform(e.target.value as SocialPlatform)}
@@ -340,7 +340,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Account Name / Handle *
                 </label>
                 <input
@@ -354,7 +354,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Profile URL
                 </label>
                 <input
@@ -369,7 +369,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Followers Count (Manual)
                 </label>
                 <input
@@ -382,7 +382,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Engagement Summary
                 </label>
                 <input
@@ -395,7 +395,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Profile Image
                 </label>
                 <div className="flex items-center gap-2">
@@ -414,7 +414,7 @@ export default function SocialMediaManager({
                     <img
                       src={profileImage}
                       alt="Profile preview"
-                      className="w-10 h-10 rounded-full object-cover border border-[#EAEAEA]"
+                      className="w-10 h-10 rounded-full object-cover border border-white/10"
                     />
                   )}
                 </div>
@@ -423,7 +423,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Public Bio / Focus Description
                 </label>
                 <textarea
@@ -436,7 +436,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Private Growth Notes
                 </label>
                 <textarea
@@ -451,23 +451,23 @@ export default function SocialMediaManager({
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-5">
-                <label className="inline-flex items-center gap-2 text-sm text-[#111111] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-sm text-white cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isPublic}
                     onChange={(e) => setIsPublic(e.target.checked)}
-                    className="rounded border-[#EAEAEA] text-[#6C3BFF] focus:ring-[#6C3BFF]"
+                    className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
                   />
                   Show profile in public showcase
                 </label>
 
-                <label className="inline-flex items-center gap-2 text-sm text-[#111111] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-sm text-white cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showMetricsPublicly}
                     onChange={(e) => setShowMetricsPublicly(e.target.checked)}
                     disabled={!isPublic}
-                    className="rounded border-[#EAEAEA] text-[#6C3BFF] focus:ring-[#6C3BFF]"
+                    className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
                   />
                   Also display follower & engagement summary publicly
                 </label>
@@ -486,11 +486,11 @@ export default function SocialMediaManager({
 
           {/* Accounts List */}
           <div className={ADMIN_CARD_CLASS}>
-            <h3 className="text-lg font-bold text-[#111111] mb-4">
+            <h3 className="text-lg font-bold text-white mb-4">
               Managed Social Accounts ({accounts.length})
             </h3>
             {accounts.length === 0 ? (
-              <p className="text-sm text-[#666666]">
+              <p className="text-sm text-[#9CA3AF]">
                 No social media accounts added yet. Use the form above to track Instagram, Facebook,
                 or Pinterest.
               </p>
@@ -499,30 +499,30 @@ export default function SocialMediaManager({
                 {accounts.map((acc) => (
                   <div
                     key={acc.id}
-                    className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-start gap-3">
                       {acc.profileImage && (
                         <img
                           src={acc.profileImage}
                           alt={acc.accountName}
-                          className="w-12 h-12 rounded-full object-cover border border-[#EAEAEA] shrink-0"
+                          className="w-12 h-12 rounded-full object-cover border border-white/10 shrink-0"
                         />
                       )}
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#F1EDFF] text-[#6C3BFF]">
+                          <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
                             {acc.platform}
                           </span>
-                          <span className="font-semibold text-sm text-[#111111]">
+                          <span className="font-semibold text-sm text-white">
                             {acc.accountName}
                           </span>
                           <VisibilityBadge isPublic={acc.isPublic} />
                         </div>
                         {acc.description && (
-                          <p className="text-sm text-[#666666]">{acc.description}</p>
+                          <p className="text-sm text-[#9CA3AF]">{acc.description}</p>
                         )}
-                        <p className="text-xs text-[#666666]">
+                        <p className="text-xs text-[#9CA3AF]">
                           Followers: {acc.followersCount.toLocaleString()}
                           {acc.engagementSummary ? ` · ${acc.engagementSummary}` : ''}
                         </p>
@@ -573,10 +573,10 @@ export default function SocialMediaManager({
           <form onSubmit={handleSavePost} className={ADMIN_CARD_CLASS}>
             <div className="flex items-center justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-lg font-bold text-[#111111]">
+                <h2 className="text-lg font-bold text-white">
                   {editingPostId ? 'Edit Content Calendar Item' : 'Plan Content / Post Idea'}
                 </h2>
-                <p className="text-sm text-[#666666]">
+                <p className="text-sm text-[#9CA3AF]">
                   Private content planning board for Instagram, Facebook, and Pinterest.
                 </p>
               </div>
@@ -589,7 +589,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Post Title / Hook *
                 </label>
                 <input
@@ -603,7 +603,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">Platform</label>
+                <label className="block text-sm font-medium text-white mb-1.5">Platform</label>
                 <select
                   value={postPlatform}
                   onChange={(e) => setPostPlatform(e.target.value as SocialPlatform)}
@@ -618,7 +618,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">Status</label>
+                <label className="block text-sm font-medium text-white mb-1.5">Status</label>
                 <select
                   value={postStatus}
                   onChange={(e) => setPostStatus(e.target.value as SocialContentStatus)}
@@ -635,7 +635,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Linked Account
                 </label>
                 <select
@@ -653,7 +653,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Target / Scheduled Date
                 </label>
                 <input
@@ -665,7 +665,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Performance Notes
                 </label>
                 <input
@@ -680,7 +680,7 @@ export default function SocialMediaManager({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Caption / Description
                 </label>
                 <textarea
@@ -693,7 +693,7 @@ export default function SocialMediaManager({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#111111] mb-1.5">
+                <label className="block text-sm font-medium text-white mb-1.5">
                   Production Notes & Hashtags
                 </label>
                 <textarea
@@ -721,14 +721,14 @@ export default function SocialMediaManager({
           {/* Content Items List */}
           <div className={ADMIN_CARD_CLASS}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-              <h3 className="text-lg font-bold text-[#111111]">
+              <h3 className="text-lg font-bold text-white">
                 Content Pipeline ({filteredPosts.length})
               </h3>
               <div className="flex flex-wrap gap-2">
                 <select
                   value={postPlatformFilter}
                   onChange={(e) => setPostPlatformFilter(e.target.value)}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
                 >
                   <option value="ALL">All Platforms</option>
                   {SOCIAL_PLATFORMS.map((p) => (
@@ -740,7 +740,7 @@ export default function SocialMediaManager({
                 <select
                   value={postStatusFilter}
                   onChange={(e) => setPostStatusFilter(e.target.value)}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
                 >
                   <option value="ALL">All Statuses</option>
                   {SOCIAL_CONTENT_STATUSES.map((st) => (
@@ -753,32 +753,32 @@ export default function SocialMediaManager({
             </div>
 
             {filteredPosts.length === 0 ? (
-              <p className="text-sm text-[#666666]">No content items match the selected filters.</p>
+              <p className="text-sm text-[#9CA3AF]">No content items match the selected filters.</p>
             ) : (
               <div className="space-y-3">
                 {filteredPosts.map((post) => (
                   <div
                     key={post.id}
-                    className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                    className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#F1EDFF] text-[#6C3BFF]">
+                        <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
                           {post.platform}
                         </span>
-                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-white border border-[#EAEAEA] text-[#444444]">
+                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
                           {post.status}
                         </span>
                         {post.scheduledDate && (
-                          <span className="text-xs text-[#666666]">{post.scheduledDate}</span>
+                          <span className="text-xs text-[#9CA3AF]">{post.scheduledDate}</span>
                         )}
                       </div>
-                      <h4 className="text-sm font-semibold text-[#111111]">{post.title}</h4>
+                      <h4 className="text-sm font-semibold text-white">{post.title}</h4>
                       {post.description && (
-                        <p className="text-sm text-[#666666]">{post.description}</p>
+                        <p className="text-sm text-[#9CA3AF]">{post.description}</p>
                       )}
                       {post.performanceNotes && (
-                        <p className="text-xs text-[#444444]">
+                        <p className="text-xs text-[#D1D5DB]">
                           Performance: {post.performanceNotes}
                         </p>
                       )}

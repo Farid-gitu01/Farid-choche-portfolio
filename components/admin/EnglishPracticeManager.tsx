@@ -454,17 +454,17 @@ export default function EnglishPracticeManager({
   return (
     <div className="space-y-8">
       {/* Privacy Guarantee & Stats */}
-      <div className={`${ADMIN_CARD_CLASS} bg-[#FAF8FF] border-[#6C3BFF]/25`}>
+      <div className={`${ADMIN_CARD_CLASS} bg-[#B4FF39]/5 border-[#B4FF39]/30`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#F1EDFF] text-[#6C3BFF] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#B4FF39]/10 text-[#B4FF39] flex items-center justify-center shrink-0">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-[#111111]">
+              <h2 className="text-lg font-bold text-white">
                 English Speaking Practice — 100% Private Workspace
               </h2>
-              <p className="text-sm text-[#666666] mt-0.5">
+              <p className="text-sm text-[#9CA3AF] mt-0.5">
                 Stored under authenticated paths (`adminData/englishPractice/*` and
                 `private/english-recordings/*`) with blob playback only. Zero recordings, topics,
                 or notes are exposed on the public portfolio.
@@ -473,23 +473,23 @@ export default function EnglishPracticeManager({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-            <div className="bg-white border border-[#EAEAEA] rounded-xl px-3 py-2">
-              <p className="text-lg font-bold text-[#111111]">{stats.totalTopics}</p>
-              <p className="text-xs text-[#666666]">Topics</p>
+            <div className="bg-[#181B25] border border-white/10 rounded-xl px-3 py-2">
+              <p className="text-lg font-bold text-white">{stats.totalTopics}</p>
+              <p className="text-xs text-[#9CA3AF]">Topics</p>
             </div>
-            <div className="bg-white border border-[#EAEAEA] rounded-xl px-3 py-2">
-              <p className="text-lg font-bold text-[#6C3BFF]">{stats.completedCount}</p>
-              <p className="text-xs text-[#666666]">Completed</p>
+            <div className="bg-[#181B25] border border-white/10 rounded-xl px-3 py-2">
+              <p className="text-lg font-bold text-[#B4FF39]">{stats.completedCount}</p>
+              <p className="text-xs text-[#9CA3AF]">Completed</p>
             </div>
-            <div className="bg-white border border-[#EAEAEA] rounded-xl px-3 py-2">
-              <p className="text-lg font-bold text-[#111111]">{stats.totalRecordings}</p>
-              <p className="text-xs text-[#666666]">Recordings</p>
+            <div className="bg-[#181B25] border border-white/10 rounded-xl px-3 py-2">
+              <p className="text-lg font-bold text-white">{stats.totalRecordings}</p>
+              <p className="text-xs text-[#9CA3AF]">Recordings</p>
             </div>
-            <div className="bg-white border border-[#EAEAEA] rounded-xl px-3 py-2">
-              <p className="text-lg font-bold text-[#111111]">
+            <div className="bg-[#181B25] border border-white/10 rounded-xl px-3 py-2">
+              <p className="text-lg font-bold text-white">
                 {stats.practiceDays}d / {formatDuration(stats.totalDurationSec)}
               </p>
-              <p className="text-xs text-[#666666]">Active / Time</p>
+              <p className="text-xs text-[#9CA3AF]">Active / Time</p>
             </div>
           </div>
         </div>
@@ -499,14 +499,14 @@ export default function EnglishPracticeManager({
       <div className={ADMIN_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div>
-            <h3 className="text-lg font-bold text-[#111111]">Private Voice Recording Studio</h3>
-            <p className="text-sm text-[#666666]">
+            <h3 className="text-lg font-bold text-white">Private Voice Recording Studio</h3>
+            <p className="text-sm text-[#9CA3AF]">
               Select a speaking topic or record a free practice session, preview playback, and upload
               directly to your private storage bucket.
             </p>
           </div>
           {isRecording && (
-            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-semibold">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 text-red-300 border border-red-200 text-xs font-semibold">
               <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
               Recording {formatDuration(elapsedSec)}
             </span>
@@ -514,14 +514,14 @@ export default function EnglishPracticeManager({
         </div>
 
         {micError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-300">
             {micError}
           </div>
         )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Practice Topic (Optional)
             </label>
             <select
@@ -540,7 +540,7 @@ export default function EnglishPracticeManager({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Self-Review Notes
             </label>
             <input
@@ -554,13 +554,13 @@ export default function EnglishPracticeManager({
         </div>
 
         {selectedTopic && (
-          <div className="mb-4 rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#6C3BFF] mb-1">
+          <div className="mb-4 rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#B4FF39] mb-1">
               {selectedTopic.category} · {selectedTopic.taskType}
             </p>
-            <p className="text-sm font-semibold text-[#111111]">{selectedTopic.title}</p>
+            <p className="text-sm font-semibold text-white">{selectedTopic.title}</p>
             {selectedTopic.instructions && (
-              <p className="text-sm text-[#666666] mt-1">{selectedTopic.instructions}</p>
+              <p className="text-sm text-[#9CA3AF] mt-1">{selectedTopic.instructions}</p>
             )}
           </div>
         )}
@@ -612,11 +612,11 @@ export default function EnglishPracticeManager({
 
       {/* Saved Private Recordings */}
       <div className={ADMIN_CARD_CLASS}>
-        <h3 className="text-lg font-bold text-[#111111] mb-4">
+        <h3 className="text-lg font-bold text-white mb-4">
           Private Recordings Library ({recordings.length})
         </h3>
         {recordings.length === 0 ? (
-          <p className="text-sm text-[#666666]">
+          <p className="text-sm text-[#9CA3AF]">
             No recordings saved yet. Record a speaking session above to build your private archive.
           </p>
         ) : (
@@ -627,12 +627,12 @@ export default function EnglishPracticeManager({
               return (
                 <div
                   key={rec.id}
-                  className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 space-y-3"
+                  className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#111111]">{rec.topicTitle}</p>
-                      <p className="text-xs text-[#666666] mt-0.5">
+                      <p className="text-sm font-semibold text-white">{rec.topicTitle}</p>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">
                         {rec.category} · Duration {formatDuration(rec.durationSec)} ·{' '}
                         {rec.createdAt.slice(0, 10)}
                       </p>
@@ -691,10 +691,10 @@ export default function EnglishPracticeManager({
       <form onSubmit={handleSaveTopic} className={ADMIN_CARD_CLASS}>
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
-            <h3 className="text-lg font-bold text-[#111111]">
+            <h3 className="text-lg font-bold text-white">
               {editingTopicId ? 'Edit Practice Topic' : 'Add Practice Topic / Daily Task'}
             </h3>
-            <p className="text-sm text-[#666666]">
+            <p className="text-sm text-[#9CA3AF]">
               Organize interview prompts, daily speaking exercises, and private feedback notes.
             </p>
           </div>
@@ -707,7 +707,7 @@ export default function EnglishPracticeManager({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">Title *</label>
+            <label className="block text-sm font-medium text-white mb-1.5">Title *</label>
             <input
               type="text"
               required
@@ -719,7 +719,7 @@ export default function EnglishPracticeManager({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">Category</label>
+            <label className="block text-sm font-medium text-white mb-1.5">Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as EnglishCategory)}
@@ -734,7 +734,7 @@ export default function EnglishPracticeManager({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">Type</label>
+            <label className="block text-sm font-medium text-white mb-1.5">Type</label>
             <select
               value={taskType}
               onChange={(e) => setTaskType(e.target.value as TaskType)}
@@ -751,7 +751,7 @@ export default function EnglishPracticeManager({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">Description</label>
+            <label className="block text-sm font-medium text-white mb-1.5">Description</label>
             <textarea
               rows={2}
               value={description}
@@ -762,7 +762,7 @@ export default function EnglishPracticeManager({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Speaking Instructions / Prompts
             </label>
             <textarea
@@ -777,7 +777,7 @@ export default function EnglishPracticeManager({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Practice Date
             </label>
             <input
@@ -789,7 +789,7 @@ export default function EnglishPracticeManager({
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Private Notes & Key Vocabulary
             </label>
             <input
@@ -803,12 +803,12 @@ export default function EnglishPracticeManager({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <label className="inline-flex items-center gap-2 text-sm text-[#111111] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-sm text-white cursor-pointer">
             <input
               type="checkbox"
               checked={completed}
               onChange={(e) => setCompleted(e.target.checked)}
-              className="rounded border-[#EAEAEA] text-[#6C3BFF] focus:ring-[#6C3BFF]"
+              className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
             />
             Mark practice topic as completed
           </label>
@@ -827,7 +827,7 @@ export default function EnglishPracticeManager({
       {/* Topics List */}
       <div className={ADMIN_CARD_CLASS}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <h3 className="text-lg font-bold text-[#111111]">
+          <h3 className="text-lg font-bold text-white">
             Speaking Topics & Challenges ({filteredTopics.length})
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -836,12 +836,12 @@ export default function EnglishPracticeManager({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search topics..."
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+              className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
             />
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+              className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
             >
               <option value="ALL">All Categories</option>
               {ENGLISH_CATEGORIES.map((cat) => (
@@ -854,35 +854,35 @@ export default function EnglishPracticeManager({
         </div>
 
         {filteredTopics.length === 0 ? (
-          <p className="text-sm text-[#666666]">No practice topics match the current filters.</p>
+          <p className="text-sm text-[#9CA3AF]">No practice topics match the current filters.</p>
         ) : (
           <div className="space-y-3">
             {filteredTopics.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#F1EDFF] text-[#6C3BFF]">
+                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
                       {item.category}
                     </span>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-white border border-[#EAEAEA] text-[#444444]">
+                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
                       {item.taskType}
                     </span>
                     {item.practiceDate && (
-                      <span className="text-xs text-[#666666]">{item.practiceDate}</span>
+                      <span className="text-xs text-[#9CA3AF]">{item.practiceDate}</span>
                     )}
                   </div>
-                  <h4 className="text-sm font-semibold text-[#111111]">{item.title}</h4>
+                  <h4 className="text-sm font-semibold text-white">{item.title}</h4>
                   {item.description && (
-                    <p className="text-sm text-[#666666]">{item.description}</p>
+                    <p className="text-sm text-[#9CA3AF]">{item.description}</p>
                   )}
                   {item.instructions && (
-                    <p className="text-xs text-[#444444]">Prompt: {item.instructions}</p>
+                    <p className="text-xs text-[#D1D5DB]">Prompt: {item.instructions}</p>
                   )}
                   {item.privateNotes && (
-                    <p className="text-xs text-[#666666] italic">Notes: {item.privateNotes}</p>
+                    <p className="text-xs text-[#9CA3AF] italic">Notes: {item.privateNotes}</p>
                   )}
                 </div>
 
@@ -894,12 +894,12 @@ export default function EnglishPracticeManager({
                   >
                     {item.completed ? (
                       <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#B4FF39]" />
                         Done
                       </>
                     ) : (
                       <>
-                        <Circle className="w-3.5 h-3.5 text-[#666666]" />
+                        <Circle className="w-3.5 h-3.5 text-[#9CA3AF]" />
                         Mark Done
                       </>
                     )}

@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { ArrowRight, Download, Mail } from 'lucide-react'
 import { GitHubIcon, LinkedInIcon } from '@/components/SocialIcons'
+import HeroCanvas from '@/components/HeroCanvas'
 import { db } from '@/lib/firebase-db'
 import { SITE_CONFIG } from '@/lib/site-config'
 import {
@@ -15,7 +17,7 @@ import {
 
 const DEFAULT_HERO_PROFILE: ProfileData = {
   name: SITE_CONFIG.name,
-  title: 'Frontend Developer',
+  title: SITE_CONFIG.defaultTitle,
   summary:
     'I build clean, responsive and user-friendly web experiences with modern technologies and a focus on practical problem-solving.',
   profileImage: '/profile.jpg',
@@ -34,7 +36,7 @@ export default function Hero() {
       if (data) {
         setProfile({
           name: data.name || DEFAULT_HERO_PROFILE.name,
-          title: DEFAULT_HERO_PROFILE.title,
+          title: data.title || DEFAULT_HERO_PROFILE.title,
           summary: data.summary || DEFAULT_HERO_PROFILE.summary,
           profileImage: data.profileImage || DEFAULT_HERO_PROFILE.profileImage,
           email: data.email || undefined,
@@ -47,13 +49,11 @@ export default function Hero() {
     })
 
     const unsubscribeProjects = db.subscribe('projects', (raw) => {
-      const parsed = parseProjectsCollection(raw)
-      setProjectsCount(parsed.length)
+      setProjectsCount(parseProjectsCollection(raw).length)
     })
 
     const unsubscribeSkills = db.subscribe('skills', (raw) => {
-      const parsed = parseSkillsCollection(raw)
-      setSkillsCount(parsed.length)
+      setSkillsCount(parseSkillsCollection(raw).length)
     })
 
     return () => {
@@ -64,6 +64,7 @@ export default function Hero() {
   }, [])
 
   const displayName = profile.name || SITE_CONFIG.name
+  const displayTitle = profile.title || SITE_CONFIG.defaultTitle
   const githubUrl = profile.github || SITE_CONFIG.github
   const linkedinUrl = profile.linkedin || SITE_CONFIG.linkedin
 
@@ -73,34 +74,51 @@ export default function Hero() {
   }
 
   return (
-    <section id="home" className="bg-white pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Two-column Hero Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
-          {/* Left Content */}
-          <div className="lg:col-span-7 space-y-6">
+    <section
+      id="home"
+      className="relative overflow-hidden bg-[#0A0B0F] bg-editorial-grid pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24"
+    >
+      {/* Controlled radial lime spotlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 right-0 w-[520px] h-[520px] rounded-full bg-[#B4FF39]/10 blur-[140px]"
+      />
+
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Editorial Intro */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-7 space-y-6"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#B4FF39]/30 bg-[#B4FF39]/10 text-[#B4FF39] text-xs font-mono uppercase tracking-widest">
+              <span className="w-2 h-2 rounded-full bg-[#B4FF39] animate-pulse" />
+              Available for Frontend / Full-Stack Roles
+            </div>
+
             <div className="space-y-3">
-              <p className="text-base sm:text-lg font-medium text-[#666666]">
+              <p className="text-base sm:text-lg font-medium text-[#9CA3AF]">
                 Hi, I&apos;m
               </p>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#111111] leading-[1.1]">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.06]">
                 {displayName}
               </h1>
-              <p className="text-2xl sm:text-3xl font-semibold text-[#6C3BFF] tracking-tight">
-                Frontend Developer
+              <p className="text-2xl sm:text-3xl font-semibold text-[#B4FF39] tracking-tight">
+                {displayTitle}
               </p>
             </div>
 
-            <p className="text-base sm:text-lg text-[#666666] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[#9CA3AF] leading-relaxed max-w-xl">
               {profile.summary || DEFAULT_HERO_PROFILE.summary}
             </p>
 
-            {/* Primary & Secondary CTAs */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 type="button"
                 onClick={handleExploreWork}
-                className="px-7 py-3.5 rounded-xl bg-[#6C3BFF] hover:bg-[#592EE0] text-white font-semibold text-sm sm:text-base transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-7 py-3.5 rounded-xl bg-[#B4FF39] hover:bg-[#C7FF66] text-[#0A0B0F] font-semibold text-sm sm:text-base transition-all inline-flex items-center gap-2 cursor-pointer shadow-[0_0_28px_rgba(180,255,57,0.2)]"
               >
                 Explore My Work
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -108,88 +126,87 @@ export default function Hero() {
 
               <Link
                 href="/resume"
-                className="px-7 py-3.5 rounded-xl bg-white hover:bg-[#F1EDFF] text-[#111111] hover:text-[#6C3BFF] border border-[#EAEAEA] hover:border-[#6C3BFF]/30 font-semibold text-sm sm:text-base transition-colors inline-flex items-center gap-2"
+                className="px-7 py-3.5 rounded-xl bg-[#12141C] hover:bg-[#181B25] text-white hover:text-[#B4FF39] border border-white/15 hover:border-[#B4FF39]/40 font-semibold text-sm sm:text-base transition-colors inline-flex items-center gap-2"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 Download CV
               </Link>
             </div>
-          </div>
+          </motion.div>
 
-          {/* Right Content — Tilted Rounded Portrait Frame */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative p-3 sm:p-4">
-              {/* Light Lavender Decorative Shape Behind Portrait */}
+          {/* Right Spatial 3D Wireframe + Portrait Frame */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-5 flex justify-center lg:justify-end"
+          >
+            <div className="relative p-5 sm:p-7 flex items-center justify-center">
+              <HeroCanvas />
+
               <div
                 aria-hidden="true"
-                className="absolute inset-3 sm:inset-4 rounded-3xl bg-[#F1EDFF] border border-[#6C3BFF]/15 -rotate-3"
+                className="absolute inset-5 sm:inset-7 rounded-3xl bg-[#B4FF39]/10 border border-[#B4FF39]/30 -rotate-3"
               />
 
-              {/* Tilted Portrait Frame */}
-              <div className="relative w-64 sm:w-72 md:w-80 aspect-[4/5] rounded-3xl overflow-hidden border border-[#EAEAEA] bg-white shadow-[0_20px_50px_rgba(17,17,17,0.08)] rotate-2">
+              <div className="relative w-64 sm:w-72 md:w-80 aspect-[4/5] rounded-3xl overflow-hidden border border-white/15 bg-[#12141C] neon-glow-surface rotate-2">
                 {profile.profileImage ? (
                   <Image
                     src={profile.profileImage}
-                    alt={`${displayName} — Frontend Developer`}
+                    alt={`${displayName} — ${displayTitle}`}
                     fill
                     sizes="(max-width: 640px) 256px, (max-width: 768px) 288px, 320px"
                     className="object-cover object-[50%_38%]"
                     priority
                   />
                 ) : (
-                  <div className="w-full h-full bg-[#F1EDFF] flex flex-col items-center justify-center p-6 text-center">
-                    <span className="text-3xl font-bold text-[#6C3BFF] mb-2">
+                  <div className="w-full h-full bg-[#12141C] flex flex-col items-center justify-center p-6 text-center">
+                    <span className="text-3xl font-bold text-[#B4FF39] mb-2">
                       {SITE_CONFIG.shortName}
                     </span>
-                    <span className="text-sm text-[#666666]">
-                      Portrait image needed
-                    </span>
+                    <span className="text-sm text-[#9CA3AF]">Portrait image needed</span>
                   </div>
                 )}
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Bottom Hero Bar: Verified Statistics + Social Icons */}
-        <div className="mt-14 pt-8 border-t border-[#EAEAEA] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          {/* Compact Statistics Row (Only verified data) */}
+        {/* Bottom Hero Bar */}
+        <div className="mt-14 pt-8 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-8 sm:gap-10">
             {projectsCount > 0 && (
               <div>
-                <p className="text-2xl font-bold text-[#111111]">{projectsCount}</p>
-                <p className="text-xs font-medium text-[#666666] uppercase tracking-wider mt-0.5">
+                <p className="text-2xl font-bold text-white">{projectsCount}</p>
+                <p className="text-xs font-mono text-[#9CA3AF] uppercase tracking-wider mt-0.5">
                   Projects
                 </p>
               </div>
             )}
             {skillsCount > 0 && (
               <div>
-                <p className="text-2xl font-bold text-[#111111]">{skillsCount}</p>
-                <p className="text-xs font-medium text-[#666666] uppercase tracking-wider mt-0.5">
+                <p className="text-2xl font-bold text-white">{skillsCount}</p>
+                <p className="text-xs font-mono text-[#9CA3AF] uppercase tracking-wider mt-0.5">
                   Technologies
                 </p>
               </div>
             )}
             <div>
-              <p className="text-base sm:text-lg font-bold text-[#111111]">
-                Frontend Development
-              </p>
-              <p className="text-xs font-medium text-[#666666] uppercase tracking-wider mt-0.5">
+              <p className="text-base sm:text-lg font-bold text-white">{displayTitle}</p>
+              <p className="text-xs font-mono text-[#9CA3AF] uppercase tracking-wider mt-0.5">
                 Primary Focus
               </p>
             </div>
             <div>
-              <p className="text-base sm:text-lg font-bold text-[#111111]">
+              <p className="text-base sm:text-lg font-bold text-[#B4FF39]">
                 React · Next.js · TypeScript
               </p>
-              <p className="text-xs font-medium text-[#666666] uppercase tracking-wider mt-0.5">
+              <p className="text-xs font-mono text-[#9CA3AF] uppercase tracking-wider mt-0.5">
                 Core Stack
               </p>
             </div>
           </div>
 
-          {/* Social Links (Bottom-Right) */}
           <div className="flex items-center gap-3">
             {githubUrl && (
               <a
@@ -198,7 +215,7 @@ export default function Hero() {
                 rel="noopener noreferrer"
                 aria-label="GitHub profile"
                 title="GitHub"
-                className="w-10 h-10 rounded-xl border border-[#EAEAEA] bg-white text-[#111111] hover:bg-[#F1EDFF] hover:text-[#6C3BFF] hover:border-[#6C3BFF]/30 transition-colors inline-flex items-center justify-center"
+                className="w-10 h-10 rounded-xl border border-white/10 bg-[#12141C] text-[#9CA3AF] hover:text-[#B4FF39] hover:border-[#B4FF39]/40 transition-colors inline-flex items-center justify-center"
               >
                 <GitHubIcon className="w-4 h-4" />
               </a>
@@ -210,7 +227,7 @@ export default function Hero() {
                 rel="noopener noreferrer"
                 aria-label="LinkedIn profile"
                 title="LinkedIn"
-                className="w-10 h-10 rounded-xl border border-[#EAEAEA] bg-white text-[#111111] hover:bg-[#F1EDFF] hover:text-[#6C3BFF] hover:border-[#6C3BFF]/30 transition-colors inline-flex items-center justify-center"
+                className="w-10 h-10 rounded-xl border border-white/10 bg-[#12141C] text-[#9CA3AF] hover:text-[#B4FF39] hover:border-[#B4FF39]/40 transition-colors inline-flex items-center justify-center"
               >
                 <LinkedInIcon className="w-4 h-4" />
               </a>
@@ -220,7 +237,7 @@ export default function Hero() {
                 href={`mailto:${profile.email}`}
                 aria-label={`Email ${profile.email}`}
                 title="Email"
-                className="w-10 h-10 rounded-xl border border-[#EAEAEA] bg-white text-[#111111] hover:bg-[#F1EDFF] hover:text-[#6C3BFF] hover:border-[#6C3BFF]/30 transition-colors inline-flex items-center justify-center"
+                className="w-10 h-10 rounded-xl border border-white/10 bg-[#12141C] text-[#9CA3AF] hover:text-[#B4FF39] hover:border-[#B4FF39]/40 transition-colors inline-flex items-center justify-center"
               >
                 <Mail className="w-4 h-4" aria-hidden="true" />
               </a>

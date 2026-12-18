@@ -181,15 +181,15 @@ export default function ProgressManager({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#111111] tracking-tight">My Progress Management</h2>
-        <p className="text-sm text-[#666666]">
+        <h2 className="text-2xl font-bold text-white tracking-tight">My Progress Management</h2>
+        <p className="text-sm text-[#9CA3AF]">
           Track technologies, learning tasks, skill levels, and choose what appears publicly.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className={`${ADMIN_CARD_CLASS} space-y-4`}>
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#111111]">
+          <h3 className="text-base font-bold text-white">
             {editingId ? 'Edit Learning Goal' : 'Add New Learning Goal'}
           </h3>
           {editingId && (
@@ -201,7 +201,7 @@ export default function ProgressManager({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="prog-tech" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-tech" className="block text-xs font-semibold text-white mb-1.5">
               Technology / Skill *
             </label>
             <input
@@ -215,7 +215,7 @@ export default function ProgressManager({
             />
           </div>
           <div>
-            <label htmlFor="prog-category" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-category" className="block text-xs font-semibold text-white mb-1.5">
               Category
             </label>
             <input
@@ -228,7 +228,7 @@ export default function ProgressManager({
             />
           </div>
           <div>
-            <label htmlFor="prog-title" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-title" className="block text-xs font-semibold text-white mb-1.5">
               Task Title *
             </label>
             <input
@@ -245,7 +245,7 @@ export default function ProgressManager({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="prog-desc" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-desc" className="block text-xs font-semibold text-white mb-1.5">
               Task Description
             </label>
             <textarea
@@ -258,7 +258,7 @@ export default function ProgressManager({
             />
           </div>
           <div>
-            <label htmlFor="prog-objectives" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-objectives" className="block text-xs font-semibold text-white mb-1.5">
               Learning Objectives (One per line)
             </label>
             <textarea
@@ -273,7 +273,7 @@ export default function ProgressManager({
         </div>
 
         <div>
-          <label htmlFor="prog-understand" className="block text-xs font-semibold text-[#111111] mb-1.5">
+          <label htmlFor="prog-understand" className="block text-xs font-semibold text-white mb-1.5">
             What I Need to Understand
           </label>
           <input
@@ -288,7 +288,7 @@ export default function ProgressManager({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <div>
-            <label htmlFor="prog-difficulty" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-difficulty" className="block text-xs font-semibold text-white mb-1.5">
               Difficulty
             </label>
             <select
@@ -303,7 +303,7 @@ export default function ProgressManager({
             </select>
           </div>
           <div>
-            <label htmlFor="prog-status" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-status" className="block text-xs font-semibold text-white mb-1.5">
               Status
             </label>
             <select
@@ -318,7 +318,7 @@ export default function ProgressManager({
             </select>
           </div>
           <div>
-            <label htmlFor="prog-level" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-level" className="block text-xs font-semibold text-white mb-1.5">
               Skill Level (Manual)
             </label>
             <select
@@ -333,7 +333,7 @@ export default function ProgressManager({
             </select>
           </div>
           <div>
-            <label htmlFor="prog-pct" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-pct" className="block text-xs font-semibold text-white mb-1.5">
               Progress (%)
             </label>
             <input
@@ -347,7 +347,7 @@ export default function ProgressManager({
             />
           </div>
           <div>
-            <label htmlFor="prog-start" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-start" className="block text-xs font-semibold text-white mb-1.5">
               Start Date
             </label>
             <input
@@ -359,7 +359,7 @@ export default function ProgressManager({
             />
           </div>
           <div>
-            <label htmlFor="prog-target" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="prog-target" className="block text-xs font-semibold text-white mb-1.5">
               Target Date
             </label>
             <input
@@ -380,7 +380,7 @@ export default function ProgressManager({
             onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
             className="w-4 h-4 accent-[#6C3BFF] cursor-pointer"
           />
-          <label htmlFor="prog-public" className="text-xs font-medium text-[#111111] cursor-pointer">
+          <label htmlFor="prog-public" className="text-xs font-medium text-white cursor-pointer">
             Visible on public portfolio (&ldquo;My Progress&rdquo; section)
           </label>
         </div>
@@ -392,7 +392,7 @@ export default function ProgressManager({
 
       <div className={ADMIN_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-lg font-bold text-[#111111]">Learning Goals ({filtered.length})</h3>
+          <h3 className="text-lg font-bold text-white">Learning Goals ({filtered.length})</h3>
           <div className="flex flex-wrap gap-1.5">
             {categories.map((cat) => (
               <button
@@ -401,8 +401,8 @@ export default function ProgressManager({
                 onClick={() => setFilterTech(cat)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   filterTech === cat
-                    ? 'bg-[#6C3BFF] text-white'
-                    : 'bg-[#F7F7F9] text-[#666666] border border-[#EAEAEA]'
+                    ? 'bg-[#B4FF39] text-white'
+                    : 'bg-[#0A0B0F] text-[#9CA3AF] border border-white/10'
                 }`}
               >
                 {cat === 'all' ? 'All Categories' : cat}
@@ -413,27 +413,27 @@ export default function ProgressManager({
 
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <p className="text-sm text-[#666666] py-4">No learning goals recorded yet.</p>
+            <p className="text-sm text-[#9CA3AF] py-4">No learning goals recorded yet.</p>
           ) : (
             filtered.map((item) => (
               <div
                 key={item.id}
-                className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex flex-col sm:flex-row justify-between gap-4"
+                className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#6C3BFF] bg-[#F1EDFF] px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-bold text-[#B4FF39] bg-[#F1EDFF] px-2.5 py-0.5 rounded">
                       {item.technology}
                     </span>
-                    <span className="text-xs font-medium text-[#111111] bg-white border border-[#EAEAEA] px-2 py-0.5 rounded">
+                    <span className="text-xs font-medium text-white bg-[#181B25] border border-white/10 px-2 py-0.5 rounded">
                       {item.status} · {item.progressPct}%
                     </span>
-                    <span className="text-xs text-[#666666]">Level: {item.skillLevel}</span>
+                    <span className="text-xs text-[#9CA3AF]">Level: {item.skillLevel}</span>
                     <VisibilityBadge isPublic={item.isPublic} />
                   </div>
-                  <h4 className="font-bold text-[#111111] text-base">{item.taskTitle}</h4>
+                  <h4 className="font-bold text-white text-base">{item.taskTitle}</h4>
                   {item.description && (
-                    <p className="text-xs text-[#666666]">{item.description}</p>
+                    <p className="text-xs text-[#9CA3AF]">{item.description}</p>
                   )}
                 </div>
 

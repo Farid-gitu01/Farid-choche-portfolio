@@ -8,6 +8,9 @@ __v0_jsx-dev-runtime.ts
 
 # Environment variables
 .env*.local
+demo-credentials.txt
+service-account*.json
+*firebase-adminsdk*.json
 
 # Common ignores
 node_modules

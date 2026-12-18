@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#ffffff',
+  themeColor: '#0A0B0F',
 }
 
 export const metadata: Metadata = {
@@ -57,8 +57,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`bg-white text-[#111111] ${geistSans.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased bg-white text-[#111111]">
+    <html lang="en" className={`dark bg-[#0A0B0F] text-[#F5F7FA] ${geistSans.variable} ${geistMono.variable}`}>
+      <body className="font-sans antialiased bg-[#0A0B0F] text-[#F5F7FA] selection:bg-[#B4FF39] selection:text-[#0A0B0F]">
         <MotionProvider>{children}</MotionProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

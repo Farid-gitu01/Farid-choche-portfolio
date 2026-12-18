@@ -185,10 +185,10 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
       <form onSubmit={handleSubmit} className={ADMIN_CARD_CLASS}>
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-lg font-bold text-[#111111]">
+            <h2 className="text-lg font-bold text-white">
               {editingId ? 'Edit Tech Stack Item' : 'Add Tech Stack Item'}
             </h2>
-            <p className="text-sm text-[#666666]">
+            <p className="text-sm text-[#9CA3AF]">
               Manage categorized technical skills, real skill levels, learning status, resources,
               and private learning notes.
             </p>
@@ -202,7 +202,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Technology Name *
             </label>
             <input
@@ -216,7 +216,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">Category</label>
+            <label className="block text-sm font-medium text-white mb-1.5">Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as TechStackCategory)}
@@ -231,7 +231,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Proficiency Level
             </label>
             <select
@@ -248,7 +248,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Learning Status
             </label>
             <select
@@ -267,7 +267,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div className="md:col-span-2">
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Public Description / Experience Summary
             </label>
             <textarea
@@ -280,7 +280,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#111111] mb-1.5">
+            <label className="block text-sm font-medium text-white mb-1.5">
               Display Order
             </label>
             <input
@@ -294,7 +294,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium text-[#111111] mb-1.5">
+          <label className="block text-sm font-medium text-white mb-1.5">
             Private Learning Notes (Never Published)
           </label>
           <textarea
@@ -307,8 +307,8 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
         </div>
 
         {/* Learning Resources */}
-        <div className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 mb-5">
-          <label className="block text-sm font-medium text-[#111111] mb-2">
+        <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 mb-5">
+          <label className="block text-sm font-medium text-white mb-2">
             Reference Resources
           </label>
           <div className="flex flex-col sm:flex-row gap-2 mb-3">
@@ -339,13 +339,13 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
               {resources.map((res, idx) => (
                 <span
                   key={`${res.url}-${idx}`}
-                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#EAEAEA] text-xs text-[#111111]"
+                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#181B25] border border-white/10 text-xs text-white"
                 >
                   {res.title}
                   <button
                     type="button"
                     onClick={() => removeResource(idx)}
-                    className="text-red-500 hover:text-red-700 cursor-pointer"
+                    className="text-red-400 hover:text-red-300 cursor-pointer"
                     aria-label={`Remove ${res.title}`}
                   >
                     <Trash2 className="w-3 h-3" />
@@ -357,12 +357,12 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <label className="inline-flex items-center gap-2 text-sm text-[#111111] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-sm text-white cursor-pointer">
             <input
               type="checkbox"
               checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="rounded border-[#EAEAEA] text-[#6C3BFF] focus:ring-[#6C3BFF]"
+              className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
             />
             Show publicly in portfolio Tech Stack section
           </label>
@@ -377,7 +377,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
       {/* List */}
       <div className={ADMIN_CARD_CLASS}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-          <h3 className="text-lg font-bold text-[#111111]">
+          <h3 className="text-lg font-bold text-white">
             Tech Stack Catalog ({filteredItems.length})
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -386,12 +386,12 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search technologies..."
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+              className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
             />
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#EAEAEA] bg-white text-[#111111]"
+              className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
             >
               <option value="ALL">All 4 Categories</option>
               {TECH_STACK_CATEGORIES.map((cat) => (
@@ -404,30 +404,30 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
         </div>
 
         {filteredItems.length === 0 ? (
-          <p className="text-sm text-[#666666]">No tech stack entries match the filter.</p>
+          <p className="text-sm text-[#9CA3AF]">No tech stack entries match the filter.</p>
         ) : (
           <div className="space-y-3">
             {filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[#EAEAEA] bg-[#FAFAFA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-sm text-[#111111]">{item.name}</span>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#F1EDFF] text-[#6C3BFF]">
+                    <span className="font-semibold text-sm text-white">{item.name}</span>
+                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
                       {getCategoryLabel(item.category)}
                     </span>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-white border border-[#EAEAEA] text-[#444444]">
+                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
                       {item.level}
                     </span>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-white border border-[#EAEAEA] text-[#444444]">
+                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
                       {item.status}
                     </span>
                     <VisibilityBadge isPublic={item.isPublic} />
                   </div>
                   {item.description && (
-                    <p className="text-sm text-[#666666]">{item.description}</p>
+                    <p className="text-sm text-[#9CA3AF]">{item.description}</p>
                   )}
                   {item.resources.length > 0 && (
                     <div className="flex flex-wrap gap-3 pt-1">
@@ -437,7 +437,7 @@ export default function TechStackManager({ items, onStatus }: TechStackManagerPr
                           href={res.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#6C3BFF] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#B4FF39] hover:underline"
                         >
                           {res.title}
                           <ExternalLink className="w-3 h-3" />

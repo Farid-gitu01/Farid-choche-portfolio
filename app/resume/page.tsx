@@ -189,13 +189,13 @@ export default function ResumePage() {
   const linkParts = [data.profile?.linkedin, data.profile?.github, data.profile?.portfolio].filter(Boolean)
 
   return (
-    <div className="min-h-screen bg-white text-[#111111] py-12 sm:py-16 print:py-0 print:bg-white antialiased">
+    <div className="min-h-screen bg-[#0A0B0F] text-[#F5F7FA] py-12 sm:py-16 print:py-0 print:bg-white print:text-[#111111] antialiased">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 print:max-w-none print:px-0">
         {/* Top Back Navigation */}
         <div className="no-print mb-8">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#666666] hover:text-[#6C3BFF] transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#9CA3AF] hover:text-[#B4FF39] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Back to Portfolio
@@ -204,13 +204,13 @@ export default function ResumePage() {
 
         {/* Header */}
         <div className="no-print mb-10 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#6C3BFF]">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
             Curriculum Vitae
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
             Resume Builder
           </h1>
-          <p className="text-[#666666] max-w-2xl text-base">
+          <p className="text-[#9CA3AF] max-w-2xl text-base">
             Select a target role and export a selectable-text ATS or HR PDF using browser print.
           </p>
         </div>
@@ -219,9 +219,9 @@ export default function ResumePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Controls */}
           <div className="no-print lg:col-span-4 space-y-6">
-            <div className="bg-white border border-[#EAEAEA] rounded-2xl p-6 shadow-[0_4px_24px_rgba(17,17,17,0.03)] space-y-6">
+            <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 neon-glow-surface space-y-6">
               <div>
-                <h2 className="text-xs font-semibold tracking-wider uppercase text-[#666666] mb-3">
+                <h2 className="text-xs font-mono font-semibold tracking-wider uppercase text-[#9CA3AF] mb-3">
                   1. Target Role
                 </h2>
                 <div className="flex flex-col gap-2">
@@ -232,30 +232,30 @@ export default function ResumePage() {
                       onClick={() => setSelectedRole(role.id)}
                       className={`w-full px-4 py-3 rounded-xl font-medium text-left text-sm transition-colors flex items-center justify-between border cursor-pointer ${
                         selectedRole === role.id
-                          ? 'bg-[#6C3BFF] border-[#6C3BFF] text-white'
-                          : 'bg-white border-[#EAEAEA] text-[#666666] hover:bg-[#F1EDFF] hover:text-[#6C3BFF]'
+                          ? 'bg-[#B4FF39] border-[#B4FF39] text-[#0A0B0F] font-semibold'
+                          : 'bg-[#0A0B0F] border-white/10 text-[#9CA3AF] hover:border-[#B4FF39]/40 hover:text-white'
                       }`}
                     >
                       <span>{role.label}</span>
                       {selectedRole === role.id && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0A0B0F]" />
                       )}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="h-[1px] bg-[#EAEAEA]" />
+              <div className="h-[1px] bg-white/10" />
 
               <div>
-                <h2 className="text-xs font-semibold tracking-wider uppercase text-[#666666] mb-3">
+                <h2 className="text-xs font-mono font-semibold tracking-wider uppercase text-[#9CA3AF] mb-3">
                   2. Export Selectable-Text PDF
                 </h2>
                 <div className="space-y-2.5">
                   <button
                     type="button"
                     onClick={() => triggerPrintPDF('ats')}
-                    className="w-full px-5 py-3 bg-[#6C3BFF] hover:bg-[#592EE0] text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
+                    className="w-full px-5 py-3 bg-[#B4FF39] hover:bg-[#C7FF66] text-[#0A0B0F] font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
                   >
                     <Download className="w-4 h-4" aria-hidden="true" />
                     <span>Download ATS Resume PDF</span>
@@ -264,14 +264,15 @@ export default function ResumePage() {
                   <button
                     type="button"
                     onClick={() => triggerPrintPDF('hr')}
-                    className="w-full px-5 py-3 bg-white hover:bg-[#F1EDFF] text-[#111111] hover:text-[#6C3BFF] border border-[#EAEAEA] font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
+                    className="w-full px-5 py-3 bg-[#181B25] hover:border-[#B4FF39]/40 text-white hover:text-[#B4FF39] border border-white/10 font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
                   >
                     <Download className="w-4 h-4" aria-hidden="true" />
                     <span>Download HR Resume PDF</span>
                   </button>
                 </div>
-                <p className="text-xs text-[#666666] mt-3 leading-relaxed">
-                  Uses browser print (&ldquo;Save as PDF&rdquo;) so all resume text remains selectable and searchable for ATS parsers.
+                <p className="text-xs text-[#9CA3AF] mt-3 leading-relaxed">
+                  Uses browser print (&ldquo;Save as PDF&rdquo;) so all resume text remains
+                  selectable and searchable for ATS parsers.
                 </p>
               </div>
             </div>
@@ -280,14 +281,14 @@ export default function ResumePage() {
           {/* Right Preview Area */}
           <div className="lg:col-span-8 space-y-4">
             {/* Tab Toggles */}
-            <div className="no-print inline-flex bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl p-1">
+            <div className="no-print inline-flex bg-[#12141C] border border-white/10 rounded-xl p-1">
               <button
                 type="button"
                 onClick={() => setActivePreviewTab('ats')}
                 className={`py-2 px-4 rounded-lg text-xs font-semibold uppercase tracking-wide transition-colors cursor-pointer ${
                   activePreviewTab === 'ats'
-                    ? 'bg-white text-[#111111] shadow-xs border border-[#EAEAEA]'
-                    : 'text-[#666666] hover:text-[#111111]'
+                    ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                    : 'text-[#9CA3AF] hover:text-white'
                 }`}
               >
                 ATS Resume
@@ -297,8 +298,8 @@ export default function ResumePage() {
                 onClick={() => setActivePreviewTab('hr')}
                 className={`py-2 px-4 rounded-lg text-xs font-semibold uppercase tracking-wide transition-colors cursor-pointer ${
                   activePreviewTab === 'hr'
-                    ? 'bg-[#6C3BFF] text-white'
-                    : 'text-[#666666] hover:text-[#111111]'
+                    ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                    : 'text-[#9CA3AF] hover:text-white'
                 }`}
               >
                 HR Resume
@@ -308,7 +309,7 @@ export default function ResumePage() {
             {/* Printable & Live Preview Area */}
             <div
               id="resume-print-area"
-              className="relative min-h-[600px] print:min-h-0 rounded-2xl print:rounded-none border print:border-0 border-[#EAEAEA] bg-white print:bg-transparent overflow-hidden shadow-[0_4px_24px_rgba(17,17,17,0.03)] print:shadow-none"
+              className="relative min-h-[600px] print:min-h-0 rounded-2xl print:rounded-none border print:border-0 border-white/15 bg-white print:bg-transparent overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)] print:shadow-none"
             >
               {activePreviewTab === 'ats' ? (
                 /* ATS Selectable-Text Layout */

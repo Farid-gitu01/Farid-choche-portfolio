@@ -187,15 +187,15 @@ export default function WorkingProjectsManager({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#111111] tracking-tight">Working Projects Management</h2>
-        <p className="text-sm text-[#666666]">
+        <h2 className="text-2xl font-bold text-white tracking-tight">Working Projects Management</h2>
+        <p className="text-sm text-[#9CA3AF]">
           Manage Landing Page Projects (L→R marquee) and Product &amp; Service-Based Projects (R→L marquee).
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className={`${ADMIN_CARD_CLASS} space-y-4`}>
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#111111]">
+          <h3 className="text-base font-bold text-white">
             {editingId ? 'Edit Working Project' : 'Add Working Project'}
           </h3>
           {editingId && (
@@ -207,7 +207,7 @@ export default function WorkingProjectsManager({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="wp-category" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-category" className="block text-xs font-semibold text-white mb-1.5">
               Category *
             </label>
             <select
@@ -222,7 +222,7 @@ export default function WorkingProjectsManager({
             </select>
           </div>
           <div>
-            <label htmlFor="wp-title" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-title" className="block text-xs font-semibold text-white mb-1.5">
               Project Name *
             </label>
             <input
@@ -236,7 +236,7 @@ export default function WorkingProjectsManager({
             />
           </div>
           <div>
-            <label htmlFor="wp-status" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-status" className="block text-xs font-semibold text-white mb-1.5">
               Status
             </label>
             <select
@@ -253,7 +253,7 @@ export default function WorkingProjectsManager({
         </div>
 
         <div>
-          <label htmlFor="wp-desc" className="block text-xs font-semibold text-[#111111] mb-1.5">
+          <label htmlFor="wp-desc" className="block text-xs font-semibold text-white mb-1.5">
             Description
           </label>
           <textarea
@@ -268,7 +268,7 @@ export default function WorkingProjectsManager({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="wp-image-url" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-image-url" className="block text-xs font-semibold text-white mb-1.5">
               Thumbnail URL / Path
             </label>
             <input
@@ -281,7 +281,7 @@ export default function WorkingProjectsManager({
             />
           </div>
           <div>
-            <label htmlFor="wp-image-file" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-image-file" className="block text-xs font-semibold text-white mb-1.5">
               Or Upload Screenshot (Max 5 MB)
             </label>
             <input
@@ -290,14 +290,14 @@ export default function WorkingProjectsManager({
               accept="image/*"
               onChange={handleImageUpload}
               disabled={uploadingImage}
-              className="w-full text-xs text-[#666666] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-[#EAEAEA] file:text-xs file:font-semibold file:bg-[#F1EDFF] file:text-[#6C3BFF] cursor-pointer"
+              className="w-full text-xs text-[#9CA3AF] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-xs file:font-semibold file:bg-[#F1EDFF] file:text-[#B4FF39] cursor-pointer"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="sm:col-span-2">
-            <label htmlFor="wp-tech" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-tech" className="block text-xs font-semibold text-white mb-1.5">
               Tech Stack (Comma Separated)
             </label>
             <input
@@ -310,7 +310,7 @@ export default function WorkingProjectsManager({
             />
           </div>
           <div>
-            <label htmlFor="wp-github" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-github" className="block text-xs font-semibold text-white mb-1.5">
               GitHub URL
             </label>
             <input
@@ -323,7 +323,7 @@ export default function WorkingProjectsManager({
             />
           </div>
           <div>
-            <label htmlFor="wp-live" className="block text-xs font-semibold text-[#111111] mb-1.5">
+            <label htmlFor="wp-live" className="block text-xs font-semibold text-white mb-1.5">
               Live Demo URL
             </label>
             <input
@@ -339,7 +339,7 @@ export default function WorkingProjectsManager({
 
         <div className="flex flex-wrap items-center gap-6 pt-1">
           <div className="w-28">
-            <label htmlFor="wp-order" className="block text-xs font-semibold text-[#111111] mb-1">
+            <label htmlFor="wp-order" className="block text-xs font-semibold text-white mb-1">
               Display Order
             </label>
             <input
@@ -351,7 +351,7 @@ export default function WorkingProjectsManager({
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer pt-4">
+          <label className="flex items-center gap-2 text-xs font-medium text-white cursor-pointer pt-4">
             <input
               type="checkbox"
               checked={form.featured}
@@ -361,7 +361,7 @@ export default function WorkingProjectsManager({
             Featured Project
           </label>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[#111111] cursor-pointer pt-4">
+          <label className="flex items-center gap-2 text-xs font-medium text-white cursor-pointer pt-4">
             <input
               type="checkbox"
               checked={form.isPublic}
@@ -379,15 +379,15 @@ export default function WorkingProjectsManager({
 
       <div className={ADMIN_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-lg font-bold text-[#111111]">Working Projects ({filtered.length})</h3>
+          <h3 className="text-lg font-bold text-white">Working Projects ({filtered.length})</h3>
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => setActiveCatFilter('all')}
               className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                 activeCatFilter === 'all'
-                  ? 'bg-[#6C3BFF] text-white'
-                  : 'bg-[#F7F7F9] text-[#666666] border border-[#EAEAEA]'
+                  ? 'bg-[#B4FF39] text-white'
+                  : 'bg-[#0A0B0F] text-[#9CA3AF] border border-white/10'
               }`}
             >
               All
@@ -399,8 +399,8 @@ export default function WorkingProjectsManager({
                 onClick={() => setActiveCatFilter(c.id)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   activeCatFilter === c.id
-                    ? 'bg-[#6C3BFF] text-white'
-                    : 'bg-[#F7F7F9] text-[#666666] border border-[#EAEAEA]'
+                    ? 'bg-[#B4FF39] text-white'
+                    : 'bg-[#0A0B0F] text-[#9CA3AF] border border-white/10'
                 }`}
               >
                 {c.label}
@@ -411,28 +411,28 @@ export default function WorkingProjectsManager({
 
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <p className="text-sm text-[#666666] py-4">No working projects added yet.</p>
+            <p className="text-sm text-[#9CA3AF] py-4">No working projects added yet.</p>
           ) : (
             filtered.map((item) => (
               <div
                 key={item.id}
-                className="p-4 bg-[#F7F7F9] border border-[#EAEAEA] rounded-xl flex flex-col sm:flex-row justify-between gap-4"
+                className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[#6C3BFF] bg-[#F1EDFF] px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-semibold text-[#B4FF39] bg-[#F1EDFF] px-2.5 py-0.5 rounded">
                       {item.category === 'landing_page' ? 'Landing Page' : 'Product & Service'}
                     </span>
-                    <span className="text-xs text-[#666666] bg-white border border-[#EAEAEA] px-2 py-0.5 rounded">
+                    <span className="text-xs text-[#9CA3AF] bg-[#181B25] border border-white/10 px-2 py-0.5 rounded">
                       {item.status} · #{item.order}
                     </span>
                     <VisibilityBadge isPublic={item.isPublic} />
                   </div>
-                  <h4 className="font-bold text-[#111111] text-base">{item.title}</h4>
-                  {item.description && <p className="text-xs text-[#666666]">{item.description}</p>}
+                  <h4 className="font-bold text-white text-base">{item.title}</h4>
+                  {item.description && <p className="text-xs text-[#9CA3AF]">{item.description}</p>}
                   <div className="flex flex-wrap gap-1 pt-1">
                     {item.technologies.map((t, i) => (
-                      <span key={i} className="text-[11px] bg-white px-2 py-0.5 rounded border border-[#EAEAEA] text-[#666666]">
+                      <span key={i} className="text-[11px] bg-[#181B25] px-2 py-0.5 rounded border border-white/10 text-[#9CA3AF]">
                         {t}
                       </span>
                     ))}

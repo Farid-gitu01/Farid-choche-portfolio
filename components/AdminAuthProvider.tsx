@@ -8,62 +8,70 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   authError: string | null
+  authErrorCode: string | null
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   authError: null,
+  authErrorCode: null,
 })
 
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
+    let latestEventId = 0
     let unsubscribe: (() => void) | undefined
 
     const safetyTimer = window.setTimeout(() => {
       if (isMounted) {
         setLoading(false)
       }
-    }, 3500)
+    }, 10000)
 
-    const initAuth = async () => {
+    const init = async () => {
       await authService.initializePersistence()
+      await authService.waitForAuthReady()
       if (!isMounted) return
 
       unsubscribe = authService.onAuthStateChanged(async (currentUser) => {
+        const eventId = ++latestEventId
         if (!isMounted) return
         window.clearTimeout(safetyTimer)
 
         if (!currentUser) {
           setUser(null)
           setAuthError(null)
+          setAuthErrorCode(null)
           setLoading(false)
           return
         }
 
-        const authz = await authService.verifyAdminAuthorization(currentUser)
-        if (!isMounted) return
+        const authz = await authService.verifyRoleAuthorization(currentUser, 'admin')
+        if (!isMounted || eventId !== latestEventId) return
 
         if (authz.authorized) {
           setUser(currentUser)
           setAuthError(null)
+          setAuthErrorCode(null)
         } else {
           setUser(null)
           setAuthError(
             authz.message || 'Signed-in account is not authorized as an administrator.'
           )
-          await authService.signOut().catch(() => undefined)
+          setAuthErrorCode(authz.reasonCode || 'auth/unauthorized-admin')
         }
         setLoading(false)
       })
     }
 
-    void initAuth()
+    void init()
 
     return () => {
       isMounted = false
@@ -73,7 +81,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, authError }}>
+    <AuthContext.Provider value={{ user, loading, authError, authErrorCode }}>
       {children}
     </AuthContext.Provider>
   )

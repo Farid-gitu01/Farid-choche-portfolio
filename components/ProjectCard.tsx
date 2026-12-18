@@ -16,36 +16,32 @@ export default function ProjectCard({
       : project.technologies
 
   return (
-    <article className="group rounded-2xl overflow-hidden border border-[#EAEAEA] bg-white shadow-[0_4px_24px_rgba(17,17,17,0.03)] hover:border-[#6C3BFF]/40 transition-colors flex flex-col">
-      {/* Project Visual */}
-      <div className="relative h-52 bg-[#F1EDFF] border-b border-[#EAEAEA] overflow-hidden">
+    <article className="group rounded-2xl overflow-hidden border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 transition-all hover:-translate-y-0.5 flex flex-col">
+      <div className="relative h-52 bg-[#181B25] border-b border-white/10 overflow-hidden">
         {project.image ? (
           <Image
             src={project.image}
             alt={project.title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover"
+            className="object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2">
-            <span className="w-11 h-11 rounded-xl bg-white border border-[#EAEAEA] text-[#6C3BFF] inline-flex items-center justify-center">
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-editorial-grid">
+            <span className="w-11 h-11 rounded-xl bg-[#0A0B0F] border border-white/15 text-[#B4FF39] inline-flex items-center justify-center">
               <FolderCode className="w-5 h-5" aria-hidden="true" />
             </span>
-            <span className="text-sm font-semibold text-[#111111]">
-              {project.title}
-            </span>
+            <span className="text-sm font-semibold text-white">{project.title}</span>
           </div>
         )}
       </div>
 
-      {/* Project Content */}
       <div className="p-6 flex-1 flex flex-col justify-between gap-5">
         <div className="space-y-3">
-          <h3 className="text-xl font-bold text-[#111111] group-hover:text-[#6C3BFF] transition-colors">
+          <h3 className="text-xl font-bold text-white group-hover:text-[#B4FF39] transition-colors">
             {project.title}
           </h3>
-          <p className="text-sm text-[#666666] leading-relaxed line-clamp-3">
+          <p className="text-sm text-[#9CA3AF] leading-relaxed line-clamp-3">
             {project.description}
           </p>
 
@@ -54,7 +50,7 @@ export default function ProjectCard({
               {techs.map((tech, idx) => (
                 <span
                   key={`${tech}-${idx}`}
-                  className="px-2.5 py-1 text-xs font-medium text-[#6C3BFF] bg-[#F1EDFF] rounded-md"
+                  className="px-2.5 py-1 text-xs font-mono font-medium text-[#B4FF39] bg-[#B4FF39]/10 border border-[#B4FF39]/20 rounded-md"
                 >
                   {tech}
                 </span>
@@ -64,14 +60,14 @@ export default function ProjectCard({
         </div>
 
         {(project.github || project.link) && (
-          <div className="pt-3 border-t border-[#EAEAEA] flex flex-wrap items-center gap-3">
+          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-3">
             {project.github && (
               <a
                 href={project.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`View GitHub repository for ${project.title}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#EAEAEA] bg-white text-xs font-semibold text-[#111111] hover:bg-[#F1EDFF] hover:text-[#6C3BFF] hover:border-[#6C3BFF]/30 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-white/10 bg-[#181B25] text-xs font-semibold text-white hover:text-[#B4FF39] hover:border-[#B4FF39]/40 transition-colors"
               >
                 <GitHubIcon className="w-3.5 h-3.5" />
                 GitHub
@@ -83,7 +79,7 @@ export default function ProjectCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Open live demo for ${project.title}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#6C3BFF] hover:bg-[#592EE0] text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B4FF39] hover:bg-[#C7FF66] text-xs font-semibold text-[#0A0B0F] transition-colors"
               >
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 Live Demo

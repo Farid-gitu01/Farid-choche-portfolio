@@ -1,103 +1,89 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useAuth } from '@/components/AdminAuthProvider'
-import { authService } from '@/lib/firebase-auth'
-import { UserCircle, LogOut, LayoutDashboard } from 'lucide-react'
+import { authService, type AppRole } from '@/lib/firebase-auth'
+import { UserCircle } from 'lucide-react'
 
 export default function AdminProfileIcon() {
   const router = useRouter()
-  const { user, loading } = useAuth()
-  const [isOpen, setIsOpen] = useState(false)
-  const dropdownRef = useRef<HTMLDivElement>(null)
+  const [loading, setLoading] = useState(true)
+  const [resolvedRole, setResolvedRole] = useState<AppRole | null>(null)
 
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false)
-      }
+    let isMounted = true
+    let latestEventId = 0
+    let unsubscribe: (() => void) | undefined
+
+    const init = async () => {
+      await authService.waitForAuthReady()
+      if (!isMounted) return
+
+      unsubscribe = authService.onAuthStateChanged(async (currentUser) => {
+        const eventId = ++latestEventId
+        if (!isMounted) return
+
+        if (!currentUser) {
+          setResolvedRole(null)
+          setLoading(false)
+          return
+        }
+
+        const resolved = await authService.resolveUserRole(currentUser)
+        if (!isMounted || eventId !== latestEventId) return
+
+        setResolvedRole(resolved.authorized && resolved.role ? resolved.role : null)
+        setLoading(false)
+      })
     }
 
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside)
-    }
+    void init()
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
+      isMounted = false
+      if (unsubscribe) unsubscribe()
     }
-  }, [isOpen])
+  }, [])
 
   const handleProfileClick = () => {
     if (loading) return
 
-    if (!user) {
-      router.push('/admin/login')
-    } else {
-      setIsOpen(!isOpen)
+    if (resolvedRole === 'admin') {
+      router.push('/admin/dashboard')
+      return
     }
+    if (resolvedRole === 'learner') {
+      router.push('/learner/dashboard')
+      return
+    }
+    router.push('/login')
   }
 
-  const handleDashboard = () => {
-    setIsOpen(false)
-    router.push('/admin/dashboard')
-  }
-
-  const handleLogout = async () => {
-    try {
-      await authService.signOut()
-      setIsOpen(false)
-      router.push('/admin/login')
-    } catch (error) {
-      console.error('[Portfolio] Logout error:', error)
-    }
-  }
+  const label =
+    resolvedRole === 'admin'
+      ? 'Open Admin Dashboard'
+      : resolvedRole === 'learner'
+        ? 'Open Learner Dashboard'
+        : 'Sign in'
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div className="relative">
       <button
         type="button"
         onClick={handleProfileClick}
         disabled={loading}
-        aria-label={user ? 'Open admin menu' : 'Admin login'}
-        className="relative p-2 rounded-lg border border-[#EAEAEA] hover:bg-[#F1EDFF] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        title={user ? 'Admin Menu' : 'Admin Login'}
+        aria-label={label}
+        title={label}
+        className="relative p-2 rounded-xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         <UserCircle
           size={20}
-          className={`${user ? 'text-[#6C3BFF]' : 'text-[#666666]'} transition-colors`}
+          className={`${resolvedRole ? 'text-[#B4FF39]' : 'text-[#9CA3AF] hover:text-white'} transition-colors`}
         />
-        {user && (
-          <span className="absolute top-1 right-1 w-2 h-2 bg-emerald-500 rounded-full" />
+        {resolvedRole && (
+          <span className="absolute top-1 right-1 w-2 h-2 bg-[#B4FF39] rounded-full shadow-[0_0_8px_#B4FF39]" />
         )}
       </button>
-
-      {isOpen && user && (
-        <div className="absolute right-0 mt-2 w-52 bg-white border border-[#EAEAEA] rounded-xl shadow-[0_10px_30px_rgba(17,17,17,0.08)] z-50 overflow-hidden">
-          <div className="p-3 border-b border-[#EAEAEA] bg-[#F7F7F9]">
-            <p className="text-xs text-[#666666]">Signed in as</p>
-            <p className="text-sm font-medium text-[#111111] truncate">{user.email}</p>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleDashboard}
-            className="w-full px-4 py-2.5 text-left text-sm text-[#111111] hover:text-[#6C3BFF] hover:bg-[#F1EDFF]/50 transition-colors flex items-center gap-2 border-b border-[#EAEAEA]"
-          >
-            <LayoutDashboard size={16} />
-            Admin Dashboard
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full px-4 py-2.5 text-left text-sm text-[#666666] hover:text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2"
-          >
-            <LogOut size={16} />
-            Logout
-          </button>
-        </div>
-      )}
     </div>
   )
 }

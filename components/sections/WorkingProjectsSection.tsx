@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { Reveal } from '@/components/Reveal'
 import { db } from '@/lib/firebase-db'
 import {
   parseWorkingProjectsList,
@@ -24,10 +25,10 @@ function WorkingProjectCard({
   interactive: boolean
 }) {
   return (
-    <article className="w-[290px] sm:w-[350px] shrink-0 rounded-2xl border border-[#EAEAEA] bg-white overflow-hidden flex flex-col justify-between hover:border-[#6C3BFF]/40 transition-colors">
+    <article className="w-[290px] sm:w-[350px] shrink-0 rounded-2xl border border-white/10 bg-[#12141C] overflow-hidden flex flex-col justify-between hover:border-[#B4FF39]/40 transition-colors">
       <div>
         {item.imageUrl ? (
-          <div className="aspect-[16/9] w-full bg-[#F7F7F9] border-b border-[#EAEAEA] overflow-hidden">
+          <div className="aspect-[16/9] w-full bg-[#181B25] border-b border-white/10 overflow-hidden">
             <img
               src={item.imageUrl}
               alt={item.title}
@@ -36,11 +37,11 @@ function WorkingProjectCard({
             />
           </div>
         ) : (
-          <div className="h-24 w-full bg-[#FAF8FF] border-b border-[#EAEAEA] px-5 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#6C3BFF]">
+          <div className="h-24 w-full bg-[#181B25] border-b border-white/10 px-5 flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#B4FF39]">
               {item.category === 'landing_page' ? 'Landing Page' : 'Product / Service'}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#EAEAEA] text-xs font-medium text-[#444444]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#0A0B0F] border border-white/10 text-xs font-medium text-[#D1D5DB]">
               {item.status}
             </span>
           </div>
@@ -48,9 +49,9 @@ function WorkingProjectCard({
 
         <div className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-2">
-            <h4 className="text-base font-bold text-[#111111] leading-snug">{item.title}</h4>
+            <h4 className="text-base font-bold text-white leading-snug">{item.title}</h4>
             {item.featured && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1EDFF] text-[#6C3BFF] text-[11px] font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B4FF39]/10 text-[#B4FF39] text-[11px] font-semibold shrink-0">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 Featured
               </span>
@@ -58,13 +59,13 @@ function WorkingProjectCard({
           </div>
 
           {item.imageUrl && (
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FAFAFA] border border-[#EAEAEA] text-xs font-medium text-[#444444]">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#181B25] border border-white/10 text-xs font-medium text-[#D1D5DB]">
               {item.status}
             </span>
           )}
 
           {item.description && (
-            <p className="text-sm text-[#666666] line-clamp-3 leading-relaxed">
+            <p className="text-sm text-[#9CA3AF] line-clamp-3 leading-relaxed">
               {item.description}
             </p>
           )}
@@ -74,7 +75,7 @@ function WorkingProjectCard({
               {item.technologies.slice(0, 5).map((tech) => (
                 <span
                   key={tech}
-                  className="px-2.5 py-0.5 rounded-md bg-[#FAFAFA] border border-[#EAEAEA] text-xs text-[#444444]"
+                  className="px-2.5 py-0.5 rounded-md bg-[#181B25] border border-white/10 text-xs text-[#D1D5DB]"
                 >
                   {tech}
                 </span>
@@ -85,14 +86,14 @@ function WorkingProjectCard({
       </div>
 
       {(item.githubUrl || item.liveUrl) && (
-        <div className="px-5 pb-5 pt-2 flex flex-wrap items-center gap-3 border-t border-[#EAEAEA]/70">
+        <div className="px-5 pb-5 pt-2 flex flex-wrap items-center gap-3 border-t border-white/10">
           {item.liveUrl && (
             <a
               href={item.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={interactive ? undefined : -1}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6C3BFF] hover:text-[#592EE0]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4FF39] hover:text-[#C7FF66]"
             >
               Live Demo
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -104,7 +105,7 @@ function WorkingProjectCard({
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={interactive ? undefined : -1}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#666666] hover:text-[#111111]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white"
             >
               <GitHubIcon className="w-3.5 h-3.5" />
               GitHub
@@ -137,17 +138,17 @@ function MarqueeCategoryRow({
     <div className="space-y-4">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-lg sm:text-xl font-bold text-[#111111]">{title}</h3>
-          <p className="text-xs sm:text-sm text-[#666666]">{subtitle}</p>
+          <h3 className="text-lg sm:text-xl font-bold text-white">{title}</h3>
+          <p className="text-xs sm:text-sm text-[#9CA3AF]">{subtitle}</p>
         </div>
-        <span className="px-3 py-1 rounded-full bg-[#FAFAFA] border border-[#EAEAEA] text-xs font-medium text-[#666666]">
+        <span className="px-3 py-1 rounded-full bg-[#12141C] border border-white/10 text-xs font-mono text-[#9CA3AF]">
           {items.length} {items.length === 1 ? 'project' : 'projects'}
         </span>
       </div>
 
       {items.length === 0 ? (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-[#EAEAEA] bg-[#FAFAFA] p-6 text-sm text-[#666666]">
+          <div className="rounded-2xl border border-white/10 bg-[#12141C] p-6 text-sm text-[#9CA3AF]">
             {emptyLabel}
           </div>
         </div>
@@ -159,7 +160,6 @@ function MarqueeCategoryRow({
               animationPlayState: paused ? 'paused' : undefined,
             }}
           >
-            {/* Primary track */}
             <div className="flex gap-5 pr-5">
               {base.map((item, idx) => (
                 <WorkingProjectCard
@@ -169,7 +169,6 @@ function MarqueeCategoryRow({
                 />
               ))}
             </div>
-            {/* Duplicate track for seamless 50% CSS translation */}
             <div className="flex gap-5 pr-5" aria-hidden="true">
               {base.map((item, idx) => (
                 <WorkingProjectCard
@@ -230,66 +229,68 @@ export default function WorkingProjectsSection() {
   return (
     <section
       id="working-projects"
-      className="bg-white py-20 lg:py-24 border-t border-[#EAEAEA] overflow-hidden"
+      className="bg-[#0A0B0F] py-20 lg:py-24 border-t border-white/10 overflow-hidden"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#6C3BFF]">
-            Active Builds &amp; Showcases
-          </p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#111111]">
-            Working Projects
-          </h2>
-          <p className="text-base text-[#666666]">
-            Organized strictly into Landing Page builds and Product &amp; Service-Based web
-            applications. Hover any row or toggle motion to inspect links.
-          </p>
+      <Reveal>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
+              Active Builds &amp; Showcases
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              Working Projects
+            </h2>
+            <p className="text-base text-[#9CA3AF]">
+              Organized strictly into Landing Page builds and Product &amp; Service-Based web
+              applications.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 text-xs font-semibold text-white transition-colors cursor-pointer"
+          >
+            {paused ? (
+              <>
+                <Play className="w-3.5 h-3.5 text-[#B4FF39]" aria-hidden="true" />
+                Resume Motion
+              </>
+            ) : (
+              <>
+                <Pause className="w-3.5 h-3.5 text-[#B4FF39]" aria-hidden="true" />
+                Pause Motion
+              </>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#EAEAEA] bg-[#FAFAFA] hover:bg-white text-xs font-semibold text-[#111111] transition-colors cursor-pointer"
-        >
-          {paused ? (
-            <>
-              <Play className="w-3.5 h-3.5 text-[#6C3BFF]" aria-hidden="true" />
-              Resume Motion
-            </>
-          ) : (
-            <>
-              <Pause className="w-3.5 h-3.5 text-[#6C3BFF]" aria-hidden="true" />
-              Pause Motion
-            </>
-          )}
-        </button>
-      </div>
+        {loading ? (
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-[#9CA3AF]">
+            Loading working projects...
+          </div>
+        ) : (
+          <div className="space-y-12">
+            <MarqueeCategoryRow
+              title="Landing Page Projects"
+              subtitle="Conversion-focused marketing and UI builds — Left to Right"
+              direction="ltr"
+              items={landingProjects}
+              paused={paused}
+              emptyLabel="No Landing Page projects published yet."
+            />
 
-      {loading ? (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-[#666666]">
-          Loading working projects...
-        </div>
-      ) : (
-        <div className="space-y-12">
-          <MarqueeCategoryRow
-            title="Landing Page Projects"
-            subtitle="Conversion-focused marketing and UI builds — Left to Right"
-            direction="ltr"
-            items={landingProjects}
-            paused={paused}
-            emptyLabel="No Landing Page projects published yet."
-          />
-
-          <MarqueeCategoryRow
-            title="Product & Service-Based Projects"
-            subtitle="Full-stack apps, platforms, and utility products — Right to Left"
-            direction="rtl"
-            items={productProjects}
-            paused={paused}
-            emptyLabel="No Product & Service-Based projects published yet."
-          />
-        </div>
-      )}
+            <MarqueeCategoryRow
+              title="Product & Service-Based Projects"
+              subtitle="Full-stack apps, platforms, and utility products — Right to Left"
+              direction="rtl"
+              items={productProjects}
+              paused={paused}
+              emptyLabel="No Product & Service-Based projects published yet."
+            />
+          </div>
+        )}
+      </Reveal>
     </section>
   )
 }
