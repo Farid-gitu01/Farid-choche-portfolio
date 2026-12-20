@@ -7,12 +7,14 @@ import { authService } from '@/lib/firebase-auth'
 import { db } from '@/lib/firebase-db'
 import {
   buildSafeAppendPatchForPath,
+  buildSafeUpdatePatchForPath,
   computeDailyTargetStats,
   computeLearnerPathStats,
   DEFAULT_LEARNER_PROFILE,
   findResumeTarget,
   getTodayDateKey,
   parseLearnerAssignments,
+  parseLearnerAttendance,
   parseLearnerDailyTargets,
   parseLearnerHistory,
   parseLearnerMilestones,
@@ -23,6 +25,7 @@ import {
   parseLearnerStandaloneResources,
   parseLearnerTechnologies,
   type LearnerAssignment,
+  type LearnerAttendanceRecord,
   type LearnerDailyTarget,
   type LearnerHistoryEntry,
   type LearnerHistoryKind,
@@ -46,6 +49,7 @@ import {
   LearningPathsSection,
   MernTrackSection,
 } from '@/components/learner/SyllabusTracksSection'
+import { CsFundamentalsSection } from '@/components/learner/CsFundamentalsSection'
 import {
   ModulesSection,
   TopicLearningSection,
@@ -87,6 +91,7 @@ export default function LearnerDashboardPage() {
   const [notes, setNotes] = useState<LearnerNote[]>([])
   const [standaloneResources, setStandaloneResources] = useState<LearnerStandaloneResource[]>([])
   const [history, setHistory] = useState<LearnerHistoryEntry[]>([])
+  const [attendance, setAttendance] = useState<Record<string, LearnerAttendanceRecord>>({})
   const [profile, setProfile] = useState<LearnerProfileSettings>(DEFAULT_LEARNER_PROFILE)
 
   const [selectedPathId, setSelectedPathId] = useState<string>('')
@@ -168,6 +173,11 @@ export default function LearnerDashboardPage() {
       db.subscribe(
         `${basePath}/history`,
         (raw) => setHistory(parseLearnerHistory(raw)),
+        { onError: handleSubError }
+      ),
+      db.subscribe(
+        `${basePath}/attendance`,
+        (raw) => setAttendance(parseLearnerAttendance(raw)),
         { onError: handleSubError }
       ),
       db.subscribe(
@@ -329,6 +339,115 @@ export default function LearnerDashboardPage() {
       detail: `Appended ${appendedTopicsCount} topics and ${appendedAssignmentsCount} assignments without altering existing progress.`,
       track: parsedLive.track || parsedLive.technology,
     })
+  }
+
+  const handleUpdateSyllabus = async (preview: ValidatedSyllabusPreview) => {
+    if (!user) return
+    const rawExisting = await db.read<unknown>(
+      `learnerData/${user.uid}/paths/${preview.targetPathId}`
+    )
+    const parsedLive = rawExisting
+      ? parseLearnerPaths({ [preview.targetPathId]: rawExisting })[0]
+      : paths.find((p) => p.id === preview.targetPathId)
+    if (!parsedLive) {
+      throw new Error(`Target learning path "${preview.targetPathId}" no longer exists.`)
+    }
+
+    const { patch, updatedModulesCount, updatedTopicsCount, addedModulesCount, addedTopicsCount } =
+      buildSafeUpdatePatchForPath(parsedLive, preview)
+
+    await db.update(`learnerData/${user.uid}/paths/${parsedLive.id}`, patch)
+    setSelectedPathId(parsedLive.id)
+    await recordHistory({
+      kind: 'topic',
+      action: 'Updated Syllabus Content',
+      title: `${parsedLive.title}: ${updatedModulesCount} modules refreshed`,
+      detail: `Updated ${updatedTopicsCount} topics and added ${addedModulesCount} modules / ${addedTopicsCount} topics (progress preserved).`,
+      track: parsedLive.track || parsedLive.technology,
+    })
+  }
+
+  const handleMarkAttendance = async (params: {
+    date: string
+    status: LearnerAttendanceRecord['status']
+    studyMinutes?: number
+    focusTrack?: string
+    notes?: string
+    source: 'manual' | 'correction'
+  }) => {
+    if (!user) return
+    const todayKey = getTodayDateKey()
+    if (params.date > todayKey) {
+      showStatus('error', 'Future dates cannot be marked for attendance.')
+      return
+    }
+    const existing = attendance[params.date]
+    if (existing?.status === 'present' && params.source === 'manual') {
+      showStatus('error', `Attendance for ${params.date} is already recorded.`)
+      return
+    }
+    const now = new Date().toISOString()
+    const payload: LearnerAttendanceRecord = {
+      date: params.date,
+      status: params.status,
+      recordedAt: existing?.recordedAt || now,
+      updatedAt: now,
+      source: params.source,
+    }
+    if (params.studyMinutes && params.studyMinutes > 0) payload.studyMinutes = params.studyMinutes
+    if (params.focusTrack) payload.focusTrack = params.focusTrack
+    if (params.notes) payload.notes = params.notes
+
+    await db.set(`learnerData/${user.uid}/attendance/${params.date}`, payload)
+    await recordHistory({
+      kind: 'session',
+      action: 'Attendance Marked',
+      title: `Attendance recorded for ${params.date}`,
+      track: params.focusTrack,
+      durationMinutes: params.studyMinutes,
+      detail: params.notes,
+      dateKey: params.date,
+    })
+    showStatus('success', `Attendance recorded for ${params.date}.`)
+  }
+
+  const handleCorrectPastAttendance = async (params: {
+    date: string
+    status: LearnerAttendanceRecord['status']
+    studyMinutes?: number
+    focusTrack?: string
+    notes?: string
+  }) => {
+    if (!user) return
+    const todayKey = getTodayDateKey()
+    if (params.date >= todayKey) {
+      showStatus('error', 'Past correction applies only to dates strictly before today.')
+      return
+    }
+    const existing = attendance[params.date]
+    const now = new Date().toISOString()
+    const payload: LearnerAttendanceRecord = {
+      date: params.date,
+      status: params.status,
+      recordedAt: existing?.recordedAt || now,
+      updatedAt: now,
+      source: 'correction',
+    }
+    if (params.studyMinutes && params.studyMinutes > 0) payload.studyMinutes = params.studyMinutes
+    if (params.focusTrack) payload.focusTrack = params.focusTrack
+    if (params.notes) payload.notes = params.notes
+
+    await db.set(`learnerData/${user.uid}/attendance/${params.date}`, payload)
+    await recordHistory({
+      kind: 'session',
+      action: 'Attendance Correction',
+      title: `Updated ${params.date} → ${params.status}`,
+      track: params.focusTrack,
+      durationMinutes: params.studyMinutes,
+      detail: params.notes,
+      dateKey: params.date,
+    })
+    showStatus('success', `Attendance record for ${params.date} updated safely.`)
   }
 
   const handleDeletePath = async (p: LearnerPath) => {
@@ -1032,6 +1151,7 @@ export default function LearnerDashboardPage() {
       goals: milestones,
       technologies,
       history,
+      attendance,
     }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
@@ -1137,10 +1257,13 @@ export default function LearnerDashboardPage() {
               assignments={assignments}
               projects={projects}
               history={history}
+              attendance={attendance}
               profile={profile}
               onNavigate={handleNavigate}
               onResumeTopic={handleResumeTopic}
               onToggleDailyTarget={handleToggleDailyTarget}
+              onMarkAttendance={handleMarkAttendance}
+              onCorrectPastAttendance={handleCorrectPastAttendance}
             />
           )}
 
@@ -1148,6 +1271,8 @@ export default function LearnerDashboardPage() {
             <LearningPathsSection
               paths={paths}
               onSavePath={handleSavePath}
+              onAppendPath={handleAppendSyllabus}
+              onUpdatePath={handleUpdateSyllabus}
               onDeletePath={handleDeletePath}
               onOpenModules={(pathId) => {
                 setSelectedPathId(pathId)
@@ -1164,6 +1289,7 @@ export default function LearnerDashboardPage() {
               paths={paths}
               onSavePath={handleSavePath}
               onAppendPath={handleAppendSyllabus}
+              onUpdatePath={handleUpdateSyllabus}
               onToggleTopic={handleToggleTopic}
               onToggleImportedAssignment={handleToggleImportedAssignment}
               onToggleReinforcementTask={handleToggleReinforcementTask}
@@ -1184,6 +1310,27 @@ export default function LearnerDashboardPage() {
               paths={paths}
               onSavePath={handleSavePath}
               onAppendPath={handleAppendSyllabus}
+              onUpdatePath={handleUpdateSyllabus}
+              onOpenModuleTopics={(pathId, modId) => {
+                setSelectedPathId(pathId)
+                setSelectedModId(modId)
+                setSelectedTopicId('')
+                setActiveTab('topics')
+              }}
+              onResumeTopic={handleResumeTopic}
+              onNavigate={handleNavigate}
+              onStatus={showStatus}
+            />
+          )}
+
+          {activeTab === 'cs_fundamentals' && (
+            <CsFundamentalsSection
+              paths={paths}
+              onSavePath={handleSavePath}
+              onAppendPath={handleAppendSyllabus}
+              onUpdatePath={handleUpdateSyllabus}
+              onToggleTopic={handleToggleTopic}
+              onToggleImportedAssignment={handleToggleImportedAssignment}
               onOpenModuleTopics={(pathId, modId) => {
                 setSelectedPathId(pathId)
                 setSelectedModId(modId)
@@ -1302,6 +1449,8 @@ export default function LearnerDashboardPage() {
               assignments={assignments}
               projects={projects}
               milestones={milestones}
+              history={history}
+              attendance={attendance}
               onNavigate={handleNavigate}
             />
           )}

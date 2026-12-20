@@ -2,13 +2,11 @@
 
 import { useState } from 'react'
 import { SKILL_LEVELS, type SkillLevel } from '@/lib/growth-data'
+import { InteractiveAnalyticsSection } from '@/components/learner/InteractiveAnalyticsSection'
 import {
-  computeDailyTargetStats,
-  computeLearnerModuleStats,
-  computeLearnerPathStats,
-  computeOverallLearnerStats,
   getTodayDateKey,
   type LearnerAssignment,
+  type LearnerAttendanceRecord,
   type LearnerDailyTarget,
   type LearnerHistoryEntry,
   type LearnerHistoryKind,
@@ -25,7 +23,6 @@ import {
   LEARNER_BTN_SECONDARY,
   LEARNER_CARD_CLASS,
   LEARNER_INPUT_CLASS,
-  ProgressBar,
   SectionHeader,
   StatCard,
 } from '@/components/learner/LearnerUI'
@@ -48,6 +45,8 @@ export function ProgressAnalyticsSection({
   assignments,
   projects,
   milestones,
+  history = [],
+  attendance = {},
   onNavigate,
 }: {
   paths: LearnerPath[]
@@ -56,137 +55,22 @@ export function ProgressAnalyticsSection({
   assignments: LearnerAssignment[]
   projects: LearnerProject[]
   milestones: LearnerMilestone[]
+  history?: LearnerHistoryEntry[]
+  attendance?: Record<string, LearnerAttendanceRecord>
   onNavigate: (tab: LearnerTab) => void
 }) {
-  const overall = computeOverallLearnerStats(paths, technologies)
-  const dailyStats = computeDailyTargetStats(dailyTargets)
-  const completedAssignments = assignments.filter((a) => a.status === 'Completed').length
-  const completedProjects = projects.filter((p) => p.status === 'Completed').length
-  const completedMilestones = milestones.filter((m) => m.completed).length
-
   return (
-    <div className="space-y-6">
-      <SectionHeader
-        eyebrow="Performance Metrics"
-        title="Progress Analytics"
-        description="Real-time analytics across learning paths, modules, topics, daily execution, assignments, and projects."
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Overall Curriculum"
-          value={`${overall.overallProgressPct}%`}
-          sublabel={`${overall.completedTopics}/${overall.totalTopics} topics completed`}
-          accent
-          progressPct={overall.overallProgressPct}
-        />
-        <StatCard
-          label="Pending Topics"
-          value={overall.pendingTopics}
-          sublabel={`${overall.pendingTasks} pending topic tasks`}
-        />
-        <StatCard
-          label="Assignments Done"
-          value={`${completedAssignments}/${assignments.length}`}
-          sublabel={`${completedProjects}/${projects.length} projects shipped`}
-        />
-        <StatCard
-          label="Milestones & Streak"
-          value={`${completedMilestones}/${milestones.length}`}
-          sublabel={`${dailyStats.streak}-day target streak`}
-        />
-      </div>
-
-      {/* 7-Day Daily Target Execution Bar Chart */}
-      <div className={LEARNER_CARD_CLASS}>
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-white">7-Day Daily Target Completion</h3>
-            <p className="text-xs text-[#9CA3AF]">
-              Completed vs scheduled daily targets over the past 7 days
-            </p>
-          </div>
-          <span className="text-xs font-mono text-[#B4FF39]">
-            Today: {dailyStats.todayCompleted}/{dailyStats.todayTotal} ({dailyStats.todayPct}%)
-          </span>
-        </div>
-        <div className="grid grid-cols-7 gap-2 items-end h-36 pt-4">
-          {dailyStats.last7Days.map((day) => (
-            <div key={day.dateKey} className="flex flex-col items-center gap-1.5 h-full justify-end">
-              <span className="text-[10px] font-mono text-[#9CA3AF]">
-                {day.total > 0 ? `${day.completed}/${day.total}` : '0'}
-              </span>
-              <div className="w-full max-w-[36px] h-20 rounded-lg bg-[#0A0B0F] border border-white/10 flex items-end overflow-hidden">
-                <div
-                  className="w-full bg-[#B4FF39] transition-all duration-300"
-                  style={{ height: `${day.pct}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-mono text-[#9CA3AF]">{day.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Path & Module Progress Breakdown */}
-      {paths.length === 0 ? (
-        <EmptyGuide
-          title="No curriculum paths tracked yet"
-          instruction="Create a Learning Path or import your MERN / DSA syllabus to inspect module-wise completion charts."
-          actionLabel="Go to Learning Paths"
-          onAction={() => onNavigate('paths')}
-        />
-      ) : (
-        <div className="space-y-4">
-          {paths.map((p) => {
-            const pStats = computeLearnerPathStats(p)
-            const mods = Object.values(p.modules || {}).sort((a, b) => a.order - b.order)
-            return (
-              <div key={p.id} className={`${LEARNER_CARD_CLASS} space-y-4`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-lg font-bold text-white">{p.title}</h3>
-                    <p className="text-xs text-[#9CA3AF]">
-                      {pStats.completedTopics} completed · {pStats.pendingTopics} pending ·{' '}
-                      {pStats.completedTasks}/{pStats.totalTasks} tasks
-                    </p>
-                  </div>
-                  <span className="text-lg font-mono font-bold text-[#B4FF39]">
-                    {pStats.progressPct}%
-                  </span>
-                </div>
-                <ProgressBar pct={pStats.progressPct} height="h-2.5" />
-
-                {mods.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-                    {mods.map((m) => {
-                      const ms = computeLearnerModuleStats(m)
-                      return (
-                        <div
-                          key={m.id}
-                          className="rounded-xl border border-white/10 bg-[#0A0B0F] p-3 space-y-1.5"
-                        >
-                          <div className="flex justify-between gap-2 text-xs">
-                            <span className="font-semibold text-white truncate">{m.title}</span>
-                            <span className="font-mono text-[#B4FF39] shrink-0">
-                              {ms.progressPct}%
-                            </span>
-                          </div>
-                          <ProgressBar pct={ms.progressPct} height="h-1.5" />
-                          <p className="text-[11px] text-[#9CA3AF]">
-                            {ms.completedTopics}/{ms.totalTopics} topics
-                          </p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-    </div>
+    <InteractiveAnalyticsSection
+      paths={paths}
+      technologies={technologies}
+      dailyTargets={dailyTargets}
+      assignments={assignments}
+      projects={projects}
+      milestones={milestones}
+      history={history}
+      attendance={attendance}
+      onNavigate={onNavigate}
+    />
   )
 }
 

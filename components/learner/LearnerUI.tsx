@@ -37,7 +37,7 @@ export function SectionHeader({
         <h2 className="text-2xl font-bold text-white tracking-tight">{title}</h2>
         <p className="text-sm text-[#9CA3AF] max-w-2xl">{description}</p>
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="min-w-0 max-w-full sm:shrink-0">{action}</div>}
     </div>
   )
 }

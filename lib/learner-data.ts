@@ -12,7 +12,75 @@ export const MERN_CORE_MODULES = [
   'MongoDB',
 ] as const
 
-export type LearnerTrackKind = 'mern' | 'dsa' | 'custom'
+export type LearnerTrackKind = 'mern' | 'dsa' | 'cs_fundamentals' | 'custom'
+
+export interface CsSubjectMeta {
+  subjectId: string
+  pathId: string
+  name: string
+  fullName: string
+  shortCode: string
+  description: string
+}
+
+export const CS_FUNDAMENTALS_SUBJECTS: readonly CsSubjectMeta[] = [
+  {
+    subjectId: 'oop',
+    pathId: 'cs_oop',
+    name: 'OOP',
+    fullName: 'Object-Oriented Programming',
+    shortCode: 'OOP',
+    description:
+      'Classes, objects, encapsulation, inheritance, polymorphism, abstraction, and SOLID design principles.',
+  },
+  {
+    subjectId: 'cn',
+    pathId: 'cs_cn',
+    name: 'Computer Networks',
+    fullName: 'Computer Networks',
+    shortCode: 'CN',
+    description:
+      'OSI & TCP/IP models, HTTP/HTTPS, DNS, routing, sockets, congestion control, and network security.',
+  },
+  {
+    subjectId: 'dbms',
+    pathId: 'cs_dbms',
+    name: 'DBMS',
+    fullName: 'Database Management Systems',
+    shortCode: 'DBMS',
+    description:
+      'ER modeling, relational algebra, SQL, normalization, indexing, ACID transactions, and concurrency control.',
+  },
+  {
+    subjectId: 'os',
+    pathId: 'cs_os',
+    name: 'Operating Systems',
+    fullName: 'Operating Systems',
+    shortCode: 'OS',
+    description:
+      'Processes, threads, CPU scheduling, synchronization, deadlocks, virtual memory, paging, and file systems.',
+  },
+  {
+    subjectId: 'system_design',
+    pathId: 'cs_system_design',
+    name: 'System Design',
+    fullName: 'System Design',
+    shortCode: 'SD',
+    description:
+      'Scalability, load balancing, caching, sharding, queues, CAP theorem, and high-level architectures.',
+  },
+] as const
+
+export interface LearnerAttendanceRecord {
+  date: string
+  status: 'present' | 'missed' | 'excused'
+  studyMinutes?: number
+  focusTrack?: string
+  notes?: string
+  recordedAt: string
+  updatedAt: string
+  source: 'manual' | 'correction'
+}
 
 export interface LearnerResource {
   id: string
@@ -114,6 +182,10 @@ export interface LearnerPath {
   technology: string
   track?: string
   trackKind?: LearnerTrackKind
+  parentTrackId?: string
+  parentTrackTitle?: string
+  subjectId?: string
+  subjectName?: string
   description: string
   difficulty: DifficultyLevel
   targetDate: string
@@ -303,9 +375,19 @@ export function getRecentDateKeys(days = 7): string[] {
   return keys
 }
 
-export function inferTrackKind(path: Pick<LearnerPath, 'trackKind' | 'title' | 'technology'>): LearnerTrackKind {
-  if (path.trackKind === 'mern' || path.trackKind === 'dsa' || path.trackKind === 'custom') {
+export function inferTrackKind(
+  path: Pick<LearnerPath, 'trackKind' | 'title' | 'technology' | 'parentTrackId' | 'subjectId'>
+): LearnerTrackKind {
+  if (
+    path.trackKind === 'mern' ||
+    path.trackKind === 'dsa' ||
+    path.trackKind === 'cs_fundamentals' ||
+    path.trackKind === 'custom'
+  ) {
     return path.trackKind
+  }
+  if (path.parentTrackId === 'cs_fundamentals') {
+    return 'cs_fundamentals'
   }
   const haystack = `${path.title} ${path.technology}`.toLowerCase()
   if (haystack.includes('mern') || haystack.includes('full-stack') || haystack.includes('fullstack')) {
@@ -313,6 +395,17 @@ export function inferTrackKind(path: Pick<LearnerPath, 'trackKind' | 'title' | '
   }
   if (haystack.includes('dsa') || haystack.includes('c++') || haystack.includes('data structures')) {
     return 'dsa'
+  }
+  if (
+    haystack.includes('cs fundamentals') ||
+    haystack.includes('computer science fundamentals') ||
+    haystack.includes('dbms') ||
+    haystack.includes('operating system') ||
+    haystack.includes('computer network') ||
+    haystack.includes('system design') ||
+    haystack.includes('object-oriented')
+  ) {
+    return 'cs_fundamentals'
   }
   return 'custom'
 }
@@ -693,7 +786,10 @@ export function parseLearnerPaths(raw: unknown): LearnerPath[] {
         ? val.status
         : 'Not Started'
     const trackKind =
-      val.trackKind === 'mern' || val.trackKind === 'dsa' || val.trackKind === 'custom'
+      val.trackKind === 'mern' ||
+      val.trackKind === 'dsa' ||
+      val.trackKind === 'cs_fundamentals' ||
+      val.trackKind === 'custom'
         ? val.trackKind
         : undefined
     const topAssignments = parseAssignmentsMap(val.assignments)
@@ -713,6 +809,14 @@ export function parseLearnerPaths(raw: unknown): LearnerPath[] {
       updatedAt: String(val.updatedAt || ''),
     }
     if (typeof val.track === 'string' && val.track) pathObj.track = val.track
+    if (typeof val.parentTrackId === 'string' && val.parentTrackId) {
+      pathObj.parentTrackId = val.parentTrackId
+    }
+    if (typeof val.parentTrackTitle === 'string' && val.parentTrackTitle) {
+      pathObj.parentTrackTitle = val.parentTrackTitle
+    }
+    if (typeof val.subjectId === 'string' && val.subjectId) pathObj.subjectId = val.subjectId
+    if (typeof val.subjectName === 'string' && val.subjectName) pathObj.subjectName = val.subjectName
     if (typeof val.duration === 'string' && val.duration) pathObj.duration = val.duration
     if (typeof val.dateRange === 'string' && val.dateRange) pathObj.dateRange = val.dateRange
     if (typeof val.importChecksum === 'string' && val.importChecksum) pathObj.importChecksum = val.importChecksum
@@ -986,6 +1090,797 @@ export function parseLearnerProfileSettings(raw: unknown): LearnerProfileSetting
   }
 }
 
+export function slugifyLearnerKey(raw: string, prefix = 'id'): string {
+  const cleaned = raw
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+  return cleaned ? (prefix ? `${prefix}_${cleaned}` : cleaned) : `${prefix}_${Date.now()}`
+}
+
+export function getCsFundamentalsSubjects(paths: LearnerPath[]): Array<{
+  subjectId: string
+  pathId: string
+  name: string
+  fullName: string
+  shortCode: string
+  description: string
+  isCustom: boolean
+  path?: LearnerPath
+}> {
+  const csPaths = paths.filter((p) => inferTrackKind(p) === 'cs_fundamentals')
+  const matchedPathIds = new Set<string>()
+
+  const canonical = CS_FUNDAMENTALS_SUBJECTS.map((meta) => {
+    const matched = csPaths.find(
+      (p) =>
+        p.id === meta.pathId ||
+        p.subjectId?.toLowerCase() === meta.subjectId ||
+        p.title.toLowerCase() === meta.name.toLowerCase() ||
+        p.title.toLowerCase() === meta.fullName.toLowerCase()
+    )
+    if (matched) matchedPathIds.add(matched.id)
+    return {
+      ...meta,
+      isCustom: false,
+      path: matched,
+    }
+  })
+
+  const customSubjects = csPaths
+    .filter((p) => !matchedPathIds.has(p.id))
+    .map((p) => ({
+      subjectId: p.subjectId || p.id,
+      pathId: p.id,
+      name: p.subjectName || p.title,
+      fullName: p.title,
+      shortCode: (p.subjectName || p.title).slice(0, 3).toUpperCase(),
+      description: p.description || 'Custom Computer Science Fundamentals subject.',
+      isCustom: true,
+      path: p,
+    }))
+
+  return [...canonical, ...customSubjects]
+}
+
+export function parseLearnerAttendance(raw: unknown): Record<string, LearnerAttendanceRecord> {
+  if (!raw || typeof raw !== 'object') return {}
+  const out: Record<string, LearnerAttendanceRecord> = {}
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object') continue
+    const rec = val as Record<string, unknown>
+    const dateKey = typeof rec.date === 'string' && dateRe.test(rec.date) ? rec.date : key
+    if (!dateRe.test(dateKey)) continue
+    const status =
+      rec.status === 'missed' || rec.status === 'excused' ? rec.status : 'present'
+    out[dateKey] = {
+      date: dateKey,
+      status,
+      studyMinutes:
+        typeof rec.studyMinutes === 'number' && rec.studyMinutes > 0
+          ? rec.studyMinutes
+          : undefined,
+      focusTrack: typeof rec.focusTrack === 'string' && rec.focusTrack ? rec.focusTrack : undefined,
+      notes: typeof rec.notes === 'string' && rec.notes ? rec.notes : undefined,
+      recordedAt: String(rec.recordedAt || ''),
+      updatedAt: String(rec.updatedAt || rec.recordedAt || ''),
+      source: rec.source === 'correction' ? 'correction' : 'manual',
+    }
+  }
+  return out
+}
+
+function addDaysToDateKey(dateKey: string, deltaDays: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0))
+  const yy = dt.getUTCFullYear()
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(dt.getUTCDate()).padStart(2, '0')
+  return `${yy}-${mm}-${dd}`
+}
+
+export type AttendanceCellStatus =
+  | 'attended'
+  | 'missed'
+  | 'excused'
+  | 'pending_today'
+  | 'future'
+
+export interface AttendanceCalendarCell {
+  dateKey: string
+  dayNumber: number
+  isCurrentMonth: boolean
+  isToday: boolean
+  isPast: boolean
+  isFuture: boolean
+  status: AttendanceCellStatus
+  record?: LearnerAttendanceRecord
+}
+
+export interface AttendanceStatsSummary {
+  year: number
+  month: number // 0-11
+  cells: AttendanceCalendarCell[]
+  monthlyAttended: number
+  monthlyMissed: number
+  monthlyExcused: number
+  monthlyPct: number
+  overallPct: number
+  totalAttended: number
+  totalMissed: number
+  currentStreak: number
+  longestStreak: number
+  todayMarked: boolean
+  todayRecord?: LearnerAttendanceRecord
+  dailyAttendanceActivity: Array<{
+    dateKey: string
+    label: string
+    status: 'present' | 'absent' | 'excused' | 'pending_today'
+    minutes: number
+    focusTrack?: string
+  }>
+  weeklyAttendanceTrend: Array<{
+    weekKey: string
+    label: string
+    presentCount: number
+    absentCount: number
+    pct: number
+    minutes: number
+  }>
+  monthlyBreakdown: Array<{ monthKey: string; label: string; attended: number; missed: number; pct: number }>
+}
+
+export function computeAttendanceMonthStats(
+  records: Record<string, LearnerAttendanceRecord>,
+  year: number,
+  monthZeroBased: number,
+  todayKey = getTodayDateKey()
+): AttendanceStatsSummary {
+  const firstDayWeekday = new Date(year, monthZeroBased, 1).getDay()
+  const daysInMonth = new Date(year, monthZeroBased + 1, 0).getDate()
+  const cells: AttendanceCalendarCell[] = []
+
+  // Leading previous-month filler cells for weekday alignment (Sun-Sat)
+  if (firstDayWeekday > 0) {
+    const prevDays = new Date(year, monthZeroBased, 0).getDate()
+    const prevYear = monthZeroBased === 0 ? year - 1 : year
+    const prevMonth = monthZeroBased === 0 ? 11 : monthZeroBased - 1
+    for (let i = firstDayWeekday - 1; i >= 0; i -= 1) {
+      const dayNum = prevDays - i
+      const dateKey = `${prevYear}-${String(prevMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`
+      const rec = records[dateKey]
+      const isFuture = dateKey > todayKey
+      const isToday = dateKey === todayKey
+      const isPast = dateKey < todayKey
+      const status: AttendanceCellStatus =
+        rec?.status === 'present'
+          ? 'attended'
+          : rec?.status === 'excused'
+            ? 'excused'
+            : isFuture
+              ? 'future'
+              : isToday
+                ? 'pending_today'
+                : 'missed'
+      cells.push({
+        dateKey,
+        dayNumber: dayNum,
+        isCurrentMonth: false,
+        isToday,
+        isPast,
+        isFuture,
+        status,
+        record: rec,
+      })
+    }
+  }
+
+  let monthlyAttended = 0
+  let monthlyMissed = 0
+  let monthlyExcused = 0
+
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    const dateKey = `${year}-${String(monthZeroBased + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+    const rec = records[dateKey]
+    const isToday = dateKey === todayKey
+    const isFuture = dateKey > todayKey
+    const isPast = dateKey < todayKey
+
+    let status: AttendanceCellStatus
+    if (rec?.status === 'present') {
+      status = 'attended'
+      monthlyAttended += 1
+    } else if (rec?.status === 'excused') {
+      status = 'excused'
+      monthlyExcused += 1
+    } else if (isFuture) {
+      status = 'future'
+    } else if (isToday) {
+      status = 'pending_today'
+    } else {
+      status = 'missed'
+      monthlyMissed += 1
+    }
+
+    cells.push({
+      dateKey,
+      dayNumber: d,
+      isCurrentMonth: true,
+      isToday,
+      isPast,
+      isFuture,
+      status,
+      record: rec,
+    })
+  }
+
+  // Trailing next-month filler cells to complete the final week row
+  const remainder = cells.length % 7
+  if (remainder > 0) {
+    const needed = 7 - remainder
+    const nextYear = monthZeroBased === 11 ? year + 1 : year
+    const nextMonth = monthZeroBased === 11 ? 0 : monthZeroBased + 1
+    for (let d = 1; d <= needed; d += 1) {
+      const dateKey = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+      const rec = records[dateKey]
+      const isFuture = dateKey > todayKey
+      const isToday = dateKey === todayKey
+      const isPast = dateKey < todayKey
+      const status: AttendanceCellStatus =
+        rec?.status === 'present'
+          ? 'attended'
+          : rec?.status === 'excused'
+            ? 'excused'
+            : isFuture
+              ? 'future'
+              : isToday
+                ? 'pending_today'
+                : 'missed'
+      cells.push({
+        dateKey,
+        dayNumber: d,
+        isCurrentMonth: false,
+        isToday,
+        isPast,
+        isFuture,
+        status,
+        record: rec,
+      })
+    }
+  }
+
+  const denominator = monthlyAttended + monthlyMissed
+  const monthlyPct = denominator > 0 ? Math.round((monthlyAttended / denominator) * 100) : 0
+
+  // Streaks & totals across all records
+  const presentDates = Object.values(records)
+    .filter((r) => r.status === 'present' && r.date <= todayKey)
+    .map((r) => r.date)
+    .sort()
+  const presentSet = new Set(presentDates)
+
+  let longestStreak = 0
+  let running = 0
+  let prevDate: string | null = null
+  for (const dt of presentDates) {
+    if (prevDate && addDaysToDateKey(prevDate, 1) === dt) {
+      running += 1
+    } else {
+      running = 1
+    }
+    if (running > longestStreak) longestStreak = running
+    prevDate = dt
+  }
+
+  let currentStreak = 0
+  let cursor = presentSet.has(todayKey) ? todayKey : addDaysToDateKey(todayKey, -1)
+  while (presentSet.has(cursor)) {
+    currentStreak += 1
+    cursor = addDaysToDateKey(cursor, -1)
+  }
+
+  const totalAttended = presentDates.length
+  const explicitMissed = Object.values(records).filter(
+    (r) => r.status === 'missed' && r.date < todayKey
+  ).length
+  const trackingStart =
+    presentDates.length > 0
+      ? presentDates[0]
+      : `${todayKey.slice(0, 8)}01`
+  let totalUnmarkedPastSinceStart = 0
+  if (trackingStart < todayKey) {
+    let scan = trackingStart
+    let guard = 0
+    while (scan < todayKey && guard < 1500) {
+      const rec = records[scan]
+      if (!rec) totalUnmarkedPastSinceStart += 1
+      scan = addDaysToDateKey(scan, 1)
+      guard += 1
+    }
+  }
+  const totalMissed = Math.max(monthlyMissed, explicitMissed + totalUnmarkedPastSinceStart)
+  const overallDenominator = totalAttended + totalMissed
+  const overallPct =
+    overallDenominator > 0 ? Math.round((totalAttended / overallDenominator) * 100) : 0
+
+  // Daily attendance activity (last 14 days up to today, never counting future dates as absent)
+  const dailyAttendanceActivity: AttendanceStatsSummary['dailyAttendanceActivity'] = []
+  for (let i = 13; i >= 0; i -= 1) {
+    const dk = addDaysToDateKey(todayKey, -i)
+    const rec = records[dk]
+    const status: AttendanceStatsSummary['dailyAttendanceActivity'][number]['status'] =
+      rec?.status === 'present'
+        ? 'present'
+        : rec?.status === 'excused'
+          ? 'excused'
+          : dk === todayKey
+            ? 'pending_today'
+            : 'absent'
+    dailyAttendanceActivity.push({
+      dateKey: dk,
+      label: dk.slice(5),
+      status,
+      minutes: rec?.studyMinutes ?? 0,
+      focusTrack: rec?.focusTrack,
+    })
+  }
+
+  // Weekly attendance trend (last 6 weeks up to today)
+  const weeklyAttendanceTrend: AttendanceStatsSummary['weeklyAttendanceTrend'] = []
+  for (let w = 5; w >= 0; w -= 1) {
+    const weekEnd = addDaysToDateKey(todayKey, -(w * 7))
+    const weekStart = addDaysToDateKey(weekEnd, -6)
+    let presentCount = 0
+    let absentCount = 0
+    let minutes = 0
+    for (let offset = 0; offset < 7; offset += 1) {
+      const dk = addDaysToDateKey(weekStart, offset)
+      if (dk > todayKey) continue
+      const rec = records[dk]
+      if (rec?.status === 'present') {
+        presentCount += 1
+        minutes += rec.studyMinutes ?? 0
+      } else if (dk < todayKey && rec?.status !== 'excused') {
+        absentCount += 1
+      }
+    }
+    const wDen = presentCount + absentCount
+    weeklyAttendanceTrend.push({
+      weekKey: `${weekStart}..${weekEnd}`,
+      label: weekStart.slice(5),
+      presentCount,
+      absentCount,
+      pct: wDen > 0 ? Math.round((presentCount / wDen) * 100) : 0,
+      minutes,
+    })
+  }
+
+  // Last 6 months breakdown
+  const monthlyBreakdown: Array<{
+    monthKey: string
+    label: string
+    attended: number
+    missed: number
+    pct: number
+  }> = []
+  const [curY, curM] = todayKey.split('-').map(Number)
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const dt = new Date(curY, curM - 1 - offset, 1)
+    const yy = dt.getFullYear()
+    const mm = dt.getMonth()
+    const mKey = `${yy}-${String(mm + 1).padStart(2, '0')}`
+    const dim = new Date(yy, mm + 1, 0).getDate()
+    let mAtt = 0
+    let mMiss = 0
+    for (let day = 1; day <= dim; day += 1) {
+      const dk = `${mKey}-${String(day).padStart(2, '0')}`
+      const rec = records[dk]
+      if (rec?.status === 'present') mAtt += 1
+      else if (dk < todayKey && rec?.status !== 'excused' && mKey >= trackingStart.slice(0, 7)) {
+        mMiss += 1
+      }
+    }
+    const mDen = mAtt + mMiss
+    monthlyBreakdown.push({
+      monthKey: mKey,
+      label: dt.toLocaleDateString('en-US', { month: 'short' }),
+      attended: mAtt,
+      missed: mMiss,
+      pct: mDen > 0 ? Math.round((mAtt / mDen) * 100) : 0,
+    })
+  }
+
+  return {
+    year,
+    month: monthZeroBased,
+    cells,
+    monthlyAttended,
+    monthlyMissed,
+    monthlyExcused,
+    monthlyPct,
+    overallPct,
+    totalAttended,
+    totalMissed,
+    currentStreak,
+    longestStreak,
+    todayMarked: records[todayKey]?.status === 'present',
+    todayRecord: records[todayKey],
+    dailyAttendanceActivity,
+    weeklyAttendanceTrend,
+    monthlyBreakdown,
+  }
+}
+
+export type AnalyticsTimeRange = '7d' | '30d' | '90d' | 'all'
+
+export interface AnalyticsTrackBar {
+  id: string
+  label: string
+  trackKind: LearnerTrackKind
+  completed: number
+  pending: number
+  total: number
+  pct: number
+  modulesCount: number
+}
+
+export interface AnalyticsSubjectBar {
+  id: string
+  label: string
+  trackKind: LearnerTrackKind
+  completed: number
+  pending: number
+  total: number
+  pct: number
+  modulesCount: number
+}
+
+export interface AnalyticsActivityBucket {
+  key: string
+  label: string
+  eventsCount: number
+  targetsCompleted: number
+  topicsCompleted: number
+  minutes: number
+}
+
+export interface DetailedAnalyticsResult {
+  overallCompleted: number
+  overallPending: number
+  overallTotal: number
+  overallPct: number
+  topicsWithTasks: number
+  topicsCompletedWithNotes: number
+  trackBars: AnalyticsTrackBar[]
+  subjectBars: AnalyticsSubjectBar[]
+  dailyActivity: AnalyticsActivityBucket[]
+  weeklyActivity: AnalyticsActivityBucket[]
+  monthlyActivity: AnalyticsActivityBucket[]
+  attendanceStats: AttendanceStatsSummary
+  assignmentStats: {
+    completed: number
+    inProgress: number
+    pending: number
+    total: number
+    pct: number
+  }
+}
+
+export function computeDetailedAnalyticsData(params: {
+  paths: LearnerPath[]
+  dailyTargets: LearnerDailyTarget[]
+  assignments: LearnerAssignment[]
+  history: LearnerHistoryEntry[]
+  attendance: Record<string, LearnerAttendanceRecord>
+  trackFilter?: string // 'all' | LearnerTrackKind
+  subjectFilter?: string // 'all' | pathId
+  timeRange?: AnalyticsTimeRange
+  todayKey?: string
+}): DetailedAnalyticsResult {
+  const todayKey = params.todayKey || getTodayDateKey()
+  const trackFilter = params.trackFilter || 'all'
+  const subjectFilter = params.subjectFilter || 'all'
+  const timeRange = params.timeRange || '30d'
+
+  const filteredPaths = params.paths.filter((p) => {
+    const kind = inferTrackKind(p)
+    if (trackFilter !== 'all' && kind !== trackFilter) return false
+    if (subjectFilter !== 'all' && p.id !== subjectFilter) return false
+    return true
+  })
+
+  let overallCompleted = 0
+  let overallTotal = 0
+  let topicsWithTasks = 0
+  let topicsCompletedWithNotes = 0
+
+  let pathAsgCompleted = 0
+  let pathAsgTotal = 0
+
+  const subjectBars: AnalyticsSubjectBar[] = []
+  const trackAccumulator = new Map<
+    LearnerTrackKind,
+    { label: string; completed: number; total: number; modules: number }
+  >()
+
+  const trackLabelMap: Record<LearnerTrackKind, string> = {
+    mern: 'MERN / Full-Stack',
+    dsa: 'DSA with C++',
+    cs_fundamentals: 'CS Fundamentals',
+    custom: 'Custom Tracks',
+  }
+
+  // Always compute trackBars across ALL paths matching subjectFilter (unless filtered by track)
+  for (const p of params.paths) {
+    const kind = inferTrackKind(p)
+    if (subjectFilter !== 'all' && p.id !== subjectFilter) continue
+    const ps = computeLearnerPathStats(p)
+    const entry = trackAccumulator.get(kind) || {
+      label: trackLabelMap[kind],
+      completed: 0,
+      total: 0,
+      modules: 0,
+    }
+    entry.completed += ps.completedTopics
+    entry.total += ps.totalTopics
+    entry.modules += ps.totalModules
+    trackAccumulator.set(kind, entry)
+  }
+
+  // Include canonical CS Fundamentals empty subjects when viewing 'all' or 'cs_fundamentals'
+  if ((trackFilter === 'all' || trackFilter === 'cs_fundamentals') && subjectFilter === 'all') {
+    const csSubjects = getCsFundamentalsSubjects(params.paths)
+    for (const sub of csSubjects) {
+      if (sub.path) {
+        const ps = computeLearnerPathStats(sub.path)
+        subjectBars.push({
+          id: sub.path.id,
+          label: sub.name,
+          trackKind: 'cs_fundamentals',
+          completed: ps.completedTopics,
+          pending: ps.pendingTopics,
+          total: ps.totalTopics,
+          pct: ps.progressPct,
+          modulesCount: ps.totalModules,
+        })
+      } else {
+        subjectBars.push({
+          id: sub.pathId,
+          label: sub.name,
+          trackKind: 'cs_fundamentals',
+          completed: 0,
+          pending: 0,
+          total: 0,
+          pct: 0,
+          modulesCount: 0,
+        })
+      }
+    }
+  }
+
+  for (const p of filteredPaths) {
+    const kind = inferTrackKind(p)
+    const ps = computeLearnerPathStats(p)
+    overallCompleted += ps.completedTopics
+    overallTotal += ps.totalTopics
+
+    for (const mod of Object.values(p.modules || {})) {
+      for (const topic of Object.values(mod.topics || {})) {
+        if (Object.keys(topic.tasks || {}).length > 0) topicsWithTasks += 1
+        if (topic.completed && topic.notes.trim()) topicsCompletedWithNotes += 1
+      }
+      for (const asg of Object.values(mod.assignments || {})) {
+        pathAsgTotal += 1
+        if (asg.completed) pathAsgCompleted += 1
+      }
+    }
+    for (const asg of Object.values(p.assignments || {})) {
+      pathAsgTotal += 1
+      if (asg.completed) pathAsgCompleted += 1
+    }
+
+    if (kind !== 'cs_fundamentals' || subjectFilter !== 'all') {
+      subjectBars.push({
+        id: p.id,
+        label: p.subjectName || p.title,
+        trackKind: kind,
+        completed: ps.completedTopics,
+        pending: ps.pendingTopics,
+        total: ps.totalTopics,
+        pct: ps.progressPct,
+        modulesCount: ps.totalModules,
+      })
+    }
+  }
+
+  const trackBars: AnalyticsTrackBar[] = Array.from(trackAccumulator.entries()).map(([kind, acc]) => ({
+    id: kind,
+    label: acc.label,
+    trackKind: kind,
+    completed: acc.completed,
+    pending: Math.max(0, acc.total - acc.completed),
+    total: acc.total,
+    pct: acc.total > 0 ? Math.round((acc.completed / acc.total) * 100) : 0,
+    modulesCount: acc.modules,
+  }))
+
+  // Time filtering window
+  const daysLimit =
+    timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : timeRange === '90d' ? 90 : 3650
+  const cutoffDateKey =
+    timeRange === 'all' ? '0000-00-00' : addDaysToDateKey(todayKey, -(daysLimit - 1))
+
+  // Build daily activity map from history, completed dailyTargets, and attendance minutes
+  const dailyMap = new Map<
+    string,
+    { eventsCount: number; targetsCompleted: number; topicsCompleted: number; minutes: number }
+  >()
+  const ensureDay = (dk: string) => {
+    let cur = dailyMap.get(dk)
+    if (!cur) {
+      cur = { eventsCount: 0, targetsCompleted: 0, topicsCompleted: 0, minutes: 0 }
+      dailyMap.set(dk, cur)
+    }
+    return cur
+  }
+
+  for (const h of params.history) {
+    if (!h.dateKey || h.dateKey < cutoffDateKey || h.dateKey > todayKey) continue
+    if (trackFilter !== 'all') {
+      const hTrack = (h.track || '').toLowerCase()
+      if (trackFilter === 'mern' && !hTrack.includes('mern') && !hTrack.includes('full-stack')) continue
+      if (trackFilter === 'dsa' && !hTrack.includes('dsa') && !hTrack.includes('c++')) continue
+      if (
+        trackFilter === 'cs_fundamentals' &&
+        !hTrack.includes('cs') &&
+        !hTrack.includes('oop') &&
+        !hTrack.includes('dbms') &&
+        !hTrack.includes('operating') &&
+        !hTrack.includes('network') &&
+        !hTrack.includes('system design')
+      ) {
+        continue
+      }
+    }
+    const bucket = ensureDay(h.dateKey)
+    bucket.eventsCount += 1
+    if (h.kind === 'topic') bucket.topicsCompleted += 1
+    if (h.kind === 'daily_target') bucket.targetsCompleted += 1
+    if (h.durationMinutes) bucket.minutes += h.durationMinutes
+  }
+
+  for (const dt of params.dailyTargets) {
+    if (!dt.date || dt.date < cutoffDateKey || dt.date > todayKey) continue
+    if (!dt.completed) continue
+    const bucket = ensureDay(dt.date)
+    if (bucket.targetsCompleted === 0) bucket.targetsCompleted += 1
+    if (dt.estimatedMinutes && bucket.minutes === 0) bucket.minutes += dt.estimatedMinutes
+  }
+
+  for (const rec of Object.values(params.attendance)) {
+    if (rec.status !== 'present' || rec.date < cutoffDateKey || rec.date > todayKey) continue
+    const bucket = ensureDay(rec.date)
+    bucket.eventsCount += 1
+    if (rec.studyMinutes && bucket.minutes === 0) bucket.minutes += rec.studyMinutes
+  }
+
+  const dailyChartDays = timeRange === '7d' ? 7 : timeRange === '30d' ? 14 : 30
+  const dailyActivity: AnalyticsActivityBucket[] = []
+  for (let i = dailyChartDays - 1; i >= 0; i -= 1) {
+    const dk = addDaysToDateKey(todayKey, -i)
+    const val = dailyMap.get(dk) || {
+      eventsCount: 0,
+      targetsCompleted: 0,
+      topicsCompleted: 0,
+      minutes: 0,
+    }
+    dailyActivity.push({
+      key: dk,
+      label: dk.slice(5),
+      ...val,
+    })
+  }
+
+  // Weekly activity (last 8 weeks ending with current week)
+  const weeklyActivity: AnalyticsActivityBucket[] = []
+  for (let w = 7; w >= 0; w -= 1) {
+    const weekEnd = addDaysToDateKey(todayKey, -(w * 7))
+    const weekStart = addDaysToDateKey(weekEnd, -6)
+    let eventsCount = 0
+    let targetsCompleted = 0
+    let topicsCompleted = 0
+    let minutes = 0
+    for (const [dk, val] of dailyMap.entries()) {
+      if (dk >= weekStart && dk <= weekEnd) {
+        eventsCount += val.eventsCount
+        targetsCompleted += val.targetsCompleted
+        topicsCompleted += val.topicsCompleted
+        minutes += val.minutes
+      }
+    }
+    weeklyActivity.push({
+      key: `${weekStart}..${weekEnd}`,
+      label: weekStart.slice(5),
+      eventsCount,
+      targetsCompleted,
+      topicsCompleted,
+      minutes,
+    })
+  }
+
+  // Monthly activity (last 6 months)
+  const [curY, curM] = todayKey.split('-').map(Number)
+  const monthlyActivity: AnalyticsActivityBucket[] = []
+  for (let mOff = 5; mOff >= 0; mOff -= 1) {
+    const d = new Date(curY, curM - 1 - mOff, 1)
+    const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    let eventsCount = 0
+    let targetsCompleted = 0
+    let topicsCompleted = 0
+    let minutes = 0
+    for (const [dk, val] of dailyMap.entries()) {
+      if (dk.startsWith(mKey)) {
+        eventsCount += val.eventsCount
+        targetsCompleted += val.targetsCompleted
+        topicsCompleted += val.topicsCompleted
+        minutes += val.minutes
+      }
+    }
+    monthlyActivity.push({
+      key: mKey,
+      label: d.toLocaleDateString('en-US', { month: 'short' }),
+      eventsCount,
+      targetsCompleted,
+      topicsCompleted,
+      minutes,
+    })
+  }
+
+  const [y, m] = todayKey.split('-').map(Number)
+  const attendanceStats = computeAttendanceMonthStats(params.attendance, y, m - 1, todayKey)
+
+  const standaloneFiltered = params.assignments.filter((a) => {
+    if (trackFilter === 'all') return true
+    const tr = a.track.toLowerCase()
+    if (trackFilter === 'mern') return tr === 'mern' || tr === 'frontend' || tr === 'backend'
+    if (trackFilter === 'dsa') return tr === 'dsa'
+    if (trackFilter === 'cs_fundamentals') return tr === 'cs fundamentals'
+    return true
+  })
+  const standaloneDone = standaloneFiltered.filter((a) => a.status === 'Completed').length
+  const standaloneInProg = standaloneFiltered.filter((a) => a.status === 'In Progress').length
+  const standalonePending = standaloneFiltered.filter((a) => a.status === 'Pending').length
+
+  const asgCompleted = standaloneDone + pathAsgCompleted
+  const asgInProgress = standaloneInProg
+  const asgPending = standalonePending + Math.max(0, pathAsgTotal - pathAsgCompleted)
+  const asgTotal = asgCompleted + asgInProgress + asgPending
+
+  return {
+    overallCompleted,
+    overallPending: Math.max(0, overallTotal - overallCompleted),
+    overallTotal,
+    overallPct: overallTotal > 0 ? Math.round((overallCompleted / overallTotal) * 100) : 0,
+    topicsWithTasks,
+    topicsCompletedWithNotes,
+    trackBars,
+    subjectBars,
+    dailyActivity,
+    weeklyActivity,
+    monthlyActivity,
+    attendanceStats,
+    assignmentStats: {
+      completed: asgCompleted,
+      inProgress: asgInProgress,
+      pending: asgPending,
+      total: asgTotal,
+      pct: asgTotal > 0 ? Math.round((asgCompleted / asgTotal) * 100) : 0,
+    },
+  }
+}
+
 export interface ImportedSyllabusTopic {
   id?: string
   title: string
@@ -1045,7 +1940,8 @@ export interface ImportedReinforcementBuffer {
   }[]
 }
 
-export type SyllabusImportMode = 'create' | 'append'
+export type SyllabusImportMode = 'create' | 'append' | 'update'
+export type SyllabusImportOperation = 'create_track' | 'add_subject' | 'append' | 'update'
 
 export interface ExistingTrackSnapshot {
   pathId: string
@@ -1060,9 +1956,26 @@ export interface ExistingTrackSnapshot {
   progressPct: number
 }
 
+export interface ModuleTopicAdditionPreview {
+  moduleId: string
+  title: string
+  addedTopicsCount: number
+  addedAssignmentsCount: number
+  skippedDuplicateTopicsCount: number
+  sections?: ImportedSyllabusSection[]
+  topics: ImportedSyllabusTopic[]
+  assignments?: ImportedSyllabusAssignment[]
+}
+
 export interface ValidatedSyllabusPreview {
   mode: SyllabusImportMode
+  operation: SyllabusImportOperation
   targetPathId: string
+  targetTrackKind: LearnerTrackKind
+  parentTrackId?: string
+  parentTrackTitle?: string
+  subjectId?: string
+  subjectName?: string
   existingSnapshot?: ExistingTrackSnapshot
   track: string
   title: string
@@ -1083,7 +1996,10 @@ export interface ValidatedSyllabusPreview {
   newTopicCount: number
   newAssignmentCount: number
   newReinforcementTaskCount: number
+  updatedModuleCount: number
+  updatedTopicCount: number
   modules: ImportedSyllabusModule[]
+  existingModuleAdditions: ModuleTopicAdditionPreview[]
   skippedDuplicateModules: ImportedSyllabusModule[]
   duplicateModuleIds: string[]
   duplicateTopicIds: string[]
@@ -1108,6 +2024,11 @@ function assertSafeRtdbKey(raw: unknown, label: string): string {
   return key
 }
 
+function sanitizeRtdbKeyPart(raw: string, fallback: string): string {
+  const cleaned = raw.trim().replace(/[.$#[\]/]+/g, '_').replace(/^_+|_+$/g, '')
+  return cleaned || fallback
+}
+
 function optionalNonEmptyString(val: unknown, label: string): string | undefined {
   if (val === undefined || val === null) return undefined
   if (typeof val !== 'string') {
@@ -1117,36 +2038,117 @@ function optionalNonEmptyString(val: unknown, label: string): string | undefined
   return trimmed.length > 0 ? trimmed : undefined
 }
 
+function normalizeArrayOrObjectMap(
+  raw: unknown,
+  label: string,
+  keyFieldName: string
+): Array<unknown> | null {
+  if (raw === undefined || raw === null) return null
+  if (Array.isArray(raw)) return raw
+  if (typeof raw === 'object') {
+    return Object.entries(raw as Record<string, unknown>).map(([k, v]) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const rec = v as Record<string, unknown>
+        if (rec[keyFieldName] === undefined && rec.id === undefined) {
+          return { [keyFieldName]: k, ...rec }
+        }
+      }
+      return v
+    })
+  }
+  throw new Error(`${label} must be an array or an object map.`)
+}
+
 function validateTopicInput(
   raw: unknown,
   label: string,
-  fallbackSubmodule: string
+  fallbackSubmodule: string,
+  inheritedMeta?: { dayNumber?: number; type?: string }
 ): ImportedSyllabusTopic {
+  if (typeof raw === 'string') {
+    if (!raw.trim()) {
+      throw new Error(`${label} cannot be an empty topic string.`)
+    }
+    const out: ImportedSyllabusTopic = {
+      title: raw.trim(),
+      submodule: fallbackSubmodule,
+    }
+    if (typeof inheritedMeta?.dayNumber === 'number') out.dayNumber = inheritedMeta.dayNumber
+    if (inheritedMeta?.type) out.type = inheritedMeta.type
+    return out
+  }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error(`${label} must be an object.`)
+    throw new Error(`${label} must be a topic string or object.`)
   }
   const t = raw as Record<string, unknown>
-  if (typeof t.title !== 'string' || !t.title.trim()) {
+  const rawTitle = t.title ?? t.topic ?? t.name ?? t.label
+  if (typeof rawTitle !== 'string' || !rawTitle.trim()) {
     throw new Error(`${label} is missing a non-empty "title" string.`)
   }
   if (t.dayNumber !== undefined && (typeof t.dayNumber !== 'number' || !Number.isFinite(t.dayNumber))) {
-    throw new Error(`${label} ("${t.title.trim()}") has invalid "dayNumber": must be a finite number.`)
+    throw new Error(`${label} ("${rawTitle.trim()}") has invalid "dayNumber": must be a finite number.`)
   }
   const rawId = t.topicId ?? t.id
-  const id = rawId !== undefined ? assertSafeRtdbKey(rawId, `${label}.id`) : undefined
-  const submodule = optionalNonEmptyString(t.submodule, `${label}.submodule`) ?? fallbackSubmodule
-  const type = optionalNonEmptyString(t.type, `${label}.type`)
+  const id = rawId !== undefined ? assertSafeRtdbKey(String(rawId), `${label}.id`) : undefined
+  const submodule =
+    optionalNonEmptyString(t.submodule ?? t.group ?? t.category, `${label}.submodule`) ??
+    fallbackSubmodule
+  const type = optionalNonEmptyString(t.type, `${label}.type`) ?? inheritedMeta?.type
   const notes = optionalNonEmptyString(t.notes ?? t.description, `${label}.notes`)
+  const dayNumber = typeof t.dayNumber === 'number' ? t.dayNumber : inheritedMeta?.dayNumber
 
   const out: ImportedSyllabusTopic = {
-    title: t.title.trim(),
+    title: rawTitle.trim(),
     submodule,
   }
   if (id) out.id = id
-  if (typeof t.dayNumber === 'number') out.dayNumber = t.dayNumber
+  if (typeof dayNumber === 'number') out.dayNumber = dayNumber
   if (type) out.type = type
   if (notes) out.notes = notes
   return out
+}
+
+function flattenAndValidateTopicList(
+  rawList: unknown,
+  label: string,
+  fallbackSubmodule: string,
+  inheritedMeta?: { dayNumber?: number; type?: string }
+): ImportedSyllabusTopic[] {
+  const entries = normalizeArrayOrObjectMap(rawList, label, 'topicId')
+  if (!entries) return []
+  const result: ImportedSyllabusTopic[] = []
+  entries.forEach((entry, idx) => {
+    const itemLabel = `${label}[${idx}]`
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      const obj = entry as Record<string, unknown>
+      const nestedChildren =
+        obj.subtopics ?? obj.topics ?? obj.items ?? obj.concepts ?? obj.lessons
+      if (nestedChildren !== undefined) {
+        const groupTitle =
+          optionalNonEmptyString(
+            obj.title ?? obj.submodule ?? obj.name ?? obj.group,
+            `${itemLabel}.title`
+          ) ?? fallbackSubmodule
+        const groupDay =
+          typeof obj.dayNumber === 'number' && Number.isFinite(obj.dayNumber)
+            ? obj.dayNumber
+            : inheritedMeta?.dayNumber
+        const groupType = optionalNonEmptyString(obj.type, `${itemLabel}.type`) ?? inheritedMeta?.type
+        const nested = flattenAndValidateTopicList(
+          nestedChildren,
+          `${itemLabel}.subtopics`,
+          groupTitle,
+          { dayNumber: groupDay, type: groupType }
+        )
+        if (nested.length > 0) {
+          result.push(...nested)
+          return
+        }
+      }
+    }
+    result.push(validateTopicInput(entry, itemLabel, fallbackSubmodule, inheritedMeta))
+  })
+  return result
 }
 
 function validateAssignmentInput(
@@ -1280,9 +2282,15 @@ function computeDeterministicChecksum(input: string): string {
 export function parseAndValidateSyllabusJson(
   jsonText: string,
   options: {
-    trackKind: 'mern' | 'dsa'
+    operation?: SyllabusImportOperation
+    trackKind: LearnerTrackKind
+    targetPathId?: string
     defaultTitle: string
     defaultTech: string
+    subjectId?: string
+    subjectName?: string
+    parentTrackId?: string
+    parentTrackTitle?: string
     existingPaths?: LearnerPath[]
   }
 ): ValidatedSyllabusPreview {
@@ -1299,20 +2307,30 @@ export function parseAndValidateSyllabusJson(
     throw new Error('Syllabus JSON must be an object containing "track" and "modules".')
   }
 
-  if (Array.isArray(parsed) && options.trackKind === 'mern') {
-    throw new Error(
-      'MERN syllabus JSON must be an object with "track" and "modules" (plus optional "reinforcementBuffer"), not a bare array.'
-    )
+  let rawRootObj: Record<string, unknown> = Array.isArray(parsed)
+    ? { modules: parsed }
+    : (parsed as Record<string, unknown>)
+
+  // Support optional envelope keys such as { syllabus: {...} } or { curriculum: {...} }
+  if (
+    rawRootObj.modules === undefined &&
+    rawRootObj.subjects === undefined &&
+    rawRootObj.sections === undefined &&
+    rawRootObj.topics === undefined
+  ) {
+    const inner = rawRootObj.syllabus ?? rawRootObj.curriculum ?? rawRootObj.data
+    if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+      rawRootObj = inner as Record<string, unknown>
+    }
   }
 
-  const obj = Array.isArray(parsed) ? { modules: parsed } : (parsed as Record<string, unknown>)
+  const obj = rawRootObj
 
   let track = optionalNonEmptyString(obj.track, 'track')
-  if (options.trackKind === 'mern' && !track) {
-    throw new Error('Missing required "track" field (for example: "MERN").')
-  }
   if (!track) {
-    track = optionalNonEmptyString(obj.title, 'title') ?? options.defaultTech
+    track =
+      optionalNonEmptyString(obj.subject ?? obj.subjectName ?? obj.title, 'title') ??
+      options.defaultTech
   }
 
   const trackLower = track.toLowerCase()
@@ -1335,8 +2353,65 @@ export function parseAndValidateSyllabusJson(
     )
   }
 
-  if (!Array.isArray(obj.modules) || obj.modules.length === 0) {
-    throw new Error('"modules" must be a non-empty array.')
+  // Extract modules from modules/units/chapters/weeks, subjects[], or root sections/topics
+  let rawModulesList: unknown[] | null = null
+  const rawModCandidate = obj.modules ?? obj.units ?? obj.chapters ?? obj.weeks
+  if (rawModCandidate !== undefined) {
+    rawModulesList = normalizeArrayOrObjectMap(rawModCandidate, 'modules', 'moduleId')
+  } else if (Array.isArray(obj.subjects) && obj.subjects.length > 0) {
+    const flattenedFromSubjects: unknown[] = []
+    obj.subjects.forEach((rawSub, subIdx) => {
+      if (!rawSub || typeof rawSub !== 'object' || Array.isArray(rawSub)) {
+        throw new Error(`subjects[${subIdx}] must be an object.`)
+      }
+      const subObj = rawSub as Record<string, unknown>
+      const subPrefix = sanitizeRtdbKeyPart(
+        String(subObj.subjectId ?? subObj.id ?? subObj.title ?? subObj.name ?? `sub_${subIdx + 1}`),
+        `sub_${subIdx + 1}`
+      )
+      const subMods = normalizeArrayOrObjectMap(
+        subObj.modules ?? subObj.units ?? subObj.chapters,
+        `subjects[${subIdx}].modules`,
+        'moduleId'
+      )
+      if (subMods && subMods.length > 0) {
+        subMods.forEach((sm, mIdx) => {
+          if (sm && typeof sm === 'object' && !Array.isArray(sm)) {
+            const smRec = sm as Record<string, unknown>
+            const existingMid = smRec.moduleId ?? smRec.id
+            const resolvedMid = existingMid ? String(existingMid) : `${subPrefix}_mod_${mIdx + 1}`
+            flattenedFromSubjects.push({ ...smRec, moduleId: resolvedMid })
+          }
+        })
+      } else {
+        flattenedFromSubjects.push({
+          moduleId: subPrefix,
+          title: subObj.title ?? subObj.subjectName ?? subObj.name ?? `Subject ${subIdx + 1}`,
+          description: subObj.description,
+          sections: subObj.sections ?? subObj.submodules,
+          topics: subObj.topics ?? subObj.subtopics ?? subObj.items,
+          assignments: subObj.assignments,
+        })
+      }
+    })
+    rawModulesList = flattenedFromSubjects
+  } else if (obj.sections !== undefined || obj.submodules !== undefined || obj.topics !== undefined) {
+    rawModulesList = [
+      {
+        moduleId: options.subjectId ? `${sanitizeRtdbKeyPart(options.subjectId, 'mod')}_01` : 'mod_01',
+        title:
+          optionalNonEmptyString(obj.title ?? obj.subject ?? obj.subjectName, 'title') ??
+          options.defaultTitle,
+        description: optionalNonEmptyString(obj.description, 'description') ?? '',
+        sections: obj.sections ?? obj.submodules,
+        topics: obj.topics,
+        assignments: obj.moduleAssignments,
+      },
+    ]
+  }
+
+  if (!rawModulesList || rawModulesList.length === 0) {
+    throw new Error('"modules" must be a non-empty array or object map.')
   }
 
   const seenModuleIds = new Set<string>()
@@ -1345,29 +2420,32 @@ export function parseAndValidateSyllabusJson(
   let topicCount = 0
   let assignmentCount = 0
 
-  obj.modules.forEach((rawMod, mIdx) => {
+  rawModulesList.forEach((rawMod, mIdx) => {
     const label = `modules[${mIdx}]`
     if (!rawMod || typeof rawMod !== 'object' || Array.isArray(rawMod)) {
       throw new Error(`${label} must be an object.`)
     }
     const m = rawMod as Record<string, unknown>
 
-    if (typeof m.title !== 'string' || !m.title.trim()) {
+    const rawModTitle = m.title ?? m.name ?? m.moduleName
+    if (typeof rawModTitle !== 'string' || !rawModTitle.trim()) {
       throw new Error(`${label} is missing a non-empty "title".`)
     }
-    const modTitle = m.title.trim()
+    const modTitle = rawModTitle.trim()
 
-    if (/reinforcement\s*buffer/i.test(modTitle) || (typeof m.moduleId === 'string' && /reinforcement/i.test(m.moduleId))) {
+    const rawMidVal = m.moduleId ?? m.id
+    if (
+      /reinforcement\s*buffer/i.test(modTitle) ||
+      (typeof rawMidVal === 'string' && /reinforcement/i.test(rawMidVal))
+    ) {
       throw new Error(
         `${label} ("${modTitle}") must not place the reinforcement buffer inside "modules". Put it under top-level "reinforcementBuffer".`
       )
     }
 
     let moduleId: string
-    if (m.moduleId !== undefined) {
-      moduleId = assertSafeRtdbKey(m.moduleId, `${label}.moduleId`)
-    } else if (options.trackKind === 'mern') {
-      throw new Error(`${label} ("${modTitle}") is missing required "moduleId".`)
+    if (rawMidVal !== undefined) {
+      moduleId = assertSafeRtdbKey(String(rawMidVal), `${label}.moduleId`)
     } else {
       moduleId = `mod_${mIdx + 1}`
     }
@@ -1382,40 +2460,53 @@ export function parseAndValidateSyllabusJson(
     const dateRange = optionalNonEmptyString(m.dateRange, `${label}.dateRange`)
     const dayRange = optionalNonEmptyString(m.dayRange, `${label}.dayRange`)
 
-    if (m.sections !== undefined && !Array.isArray(m.sections)) {
-      throw new Error(`${label}.sections must be an array when provided.`)
-    }
-    if (m.topics !== undefined && !Array.isArray(m.topics)) {
-      throw new Error(`${label}.topics must be an array when provided.`)
-    }
-    if (m.assignments !== undefined && !Array.isArray(m.assignments)) {
-      throw new Error(`${label}.assignments must be an array when provided.`)
-    }
+    const rawSectionSource =
+      m.sections ?? m.submodules ?? m.chapters ?? m.units ?? m.days
+    const rawSectionsArr = normalizeArrayOrObjectMap(
+      rawSectionSource,
+      `${label}.sections`,
+      'sectionId'
+    )
 
     const seenSectionIds = new Set<string>()
     const validatedSections: ImportedSyllabusSection[] = []
-    if (Array.isArray(m.sections)) {
-      m.sections.forEach((rawSec, sIdx) => {
+    if (rawSectionsArr) {
+      rawSectionsArr.forEach((rawSec, sIdx) => {
         const sLabel = `${label}.sections[${sIdx}]`
         if (!rawSec || typeof rawSec !== 'object' || Array.isArray(rawSec)) {
           throw new Error(`${sLabel} must be an object.`)
         }
         const s = rawSec as Record<string, unknown>
-        const sectionId = assertSafeRtdbKey(s.sectionId, `${sLabel}.sectionId`)
+        const rawSid = s.sectionId ?? s.submoduleId ?? s.id
+        const sectionId =
+          rawSid !== undefined
+            ? assertSafeRtdbKey(String(rawSid), `${sLabel}.sectionId`)
+            : `sec_${sIdx + 1}`
         if (seenSectionIds.has(sectionId)) {
           throw new Error(`Duplicate sectionId "${sectionId}" inside module "${moduleId}".`)
         }
         seenSectionIds.add(sectionId)
 
-        if (typeof s.title !== 'string' || !s.title.trim()) {
+        const rawSecTitle = s.title ?? s.name ?? s.submodule
+        if (typeof rawSecTitle !== 'string' || !rawSecTitle.trim()) {
           throw new Error(`${sLabel} ("${sectionId}") is missing a non-empty "title".`)
         }
-        if (!Array.isArray(s.topics)) {
+        const secTitle = rawSecTitle.trim()
+        const secTopicsRaw = s.topics ?? s.subtopics ?? s.items ?? s.concepts ?? s.lessons ?? s.tasks
+        if (secTopicsRaw === undefined) {
           throw new Error(`${sLabel} ("${sectionId}") must contain a "topics" array.`)
         }
-        const secTitle = s.title.trim()
-        const secTopics = s.topics.map((rawTopic, tIdx) =>
-          validateTopicInput(rawTopic, `${sLabel}.topics[${tIdx}]`, secTitle)
+        const secTopics = flattenAndValidateTopicList(
+          secTopicsRaw,
+          `${sLabel}.topics`,
+          secTitle,
+          {
+            dayNumber:
+              typeof s.dayNumber === 'number' && Number.isFinite(s.dayNumber)
+                ? s.dayNumber
+                : undefined,
+            type: optionalNonEmptyString(s.type, `${sLabel}.type`),
+          }
         )
         topicCount += secTopics.length
         sectionCount += 1
@@ -1435,15 +2526,20 @@ export function parseAndValidateSyllabusJson(
       })
     }
 
-    const validatedModTopics: ImportedSyllabusTopic[] = Array.isArray(m.topics)
-      ? m.topics.map((rawTopic, tIdx) =>
-          validateTopicInput(rawTopic, `${label}.topics[${tIdx}]`, modTitle)
-        )
-      : []
+    const rawModTopicSource = m.topics ?? m.subtopics ?? m.items ?? m.concepts ?? m.lessons
+    const validatedModTopics: ImportedSyllabusTopic[] =
+      rawModTopicSource !== undefined
+        ? flattenAndValidateTopicList(rawModTopicSource, `${label}.topics`, modTitle)
+        : []
     topicCount += validatedModTopics.length
 
-    const validatedAssignments: ImportedSyllabusAssignment[] = Array.isArray(m.assignments)
-      ? m.assignments.map((rawAsg, aIdx) =>
+    const rawModAssignments = normalizeArrayOrObjectMap(
+      m.assignments,
+      `${label}.assignments`,
+      'id'
+    )
+    const validatedAssignments: ImportedSyllabusAssignment[] = rawModAssignments
+      ? rawModAssignments.map((rawAsg, aIdx) =>
           validateAssignmentInput(rawAsg, `${label}.assignments[${aIdx}]`, moduleId)
         )
       : []
@@ -1463,13 +2559,9 @@ export function parseAndValidateSyllabusJson(
     validatedModules.push(modOut)
   })
 
-  if (obj.assignments !== undefined && !Array.isArray(obj.assignments)) {
-    throw new Error('Top-level "assignments" must be an array when provided.')
-  }
-  const topLevelAssignments: ImportedSyllabusAssignment[] = Array.isArray(obj.assignments)
-    ? obj.assignments.map((rawAsg, idx) =>
-        validateAssignmentInput(rawAsg, `assignments[${idx}]`)
-      )
+  const rawTopAssignments = normalizeArrayOrObjectMap(obj.assignments, 'assignments', 'id')
+  const topLevelAssignments: ImportedSyllabusAssignment[] = rawTopAssignments
+    ? rawTopAssignments.map((rawAsg, idx) => validateAssignmentInput(rawAsg, `assignments[${idx}]`))
     : []
   assignmentCount += topLevelAssignments.length
 
@@ -1483,13 +2575,29 @@ export function parseAndValidateSyllabusJson(
     throw new Error('Syllabus JSON contains 0 topics, 0 assignments, and 0 reinforcement tasks.')
   }
 
-  const title = optionalNonEmptyString(obj.title, 'title') ?? options.defaultTitle
-  const technology = optionalNonEmptyString(obj.technology, 'technology') ?? track ?? options.defaultTech
+  const resolvedSubjectName =
+    options.subjectName?.trim() ||
+    optionalNonEmptyString(obj.subject ?? obj.subjectName, 'subject') ||
+    undefined
+  const resolvedSubjectId =
+    options.subjectId?.trim() ||
+    (resolvedSubjectName ? slugifyLearnerKey(resolvedSubjectName, '') : undefined)
+
+  const title =
+    optionalNonEmptyString(obj.title, 'title') ??
+    resolvedSubjectName ??
+    options.defaultTitle
+  const technology =
+    optionalNonEmptyString(obj.technology, 'technology') ?? track ?? options.defaultTech
   const description =
     optionalNonEmptyString(obj.description, 'description') ??
     (options.trackKind === 'mern'
       ? 'Imported MERN / Full-Stack syllabus preserving original module IDs, nested sections, assignments, and reinforcement buffer.'
-      : 'Imported 90-day, 21-module DSA with C++ syllabus.')
+      : options.trackKind === 'cs_fundamentals'
+        ? `Imported Computer Science Fundamentals syllabus for ${resolvedSubjectName || title}.`
+        : options.trackKind === 'dsa'
+          ? 'Imported 90-day, 21-module DSA with C++ syllabus.'
+          : `Imported custom syllabus for ${title}.`)
   const duration = optionalNonEmptyString(obj.duration, 'duration')
   const dateRange = optionalNonEmptyString(obj.dateRange, 'dateRange')
   const difficulty: DifficultyLevel =
@@ -1497,48 +2605,113 @@ export function parseAndValidateSyllabusJson(
       ? obj.difficulty
       : 'Hard'
 
+  const existingPaths = options.existingPaths || []
+
+  // Resolve target path & operation cleanly
+  const explicitTargetPath = options.targetPathId
+    ? existingPaths.find((p) => p.id === options.targetPathId)
+    : undefined
+  const autoSubjectPath =
+    resolvedSubjectId && options.trackKind === 'cs_fundamentals'
+      ? existingPaths.find(
+          (p) =>
+            inferTrackKind(p) === 'cs_fundamentals' &&
+            (p.subjectId?.toLowerCase() === resolvedSubjectId.toLowerCase() ||
+              p.id === `cs_${resolvedSubjectId.toLowerCase()}`)
+        )
+      : undefined
+  const autoTrackPath =
+    options.trackKind === 'mern' || options.trackKind === 'dsa'
+      ? existingPaths.find((p) => inferTrackKind(p) === options.trackKind)
+      : undefined
+
+  const existingTarget = explicitTargetPath ?? autoSubjectPath ?? autoTrackPath
+  const existingTargetStats = existingTarget ? computeLearnerPathStats(existingTarget) : null
+
+  const operation: SyllabusImportOperation =
+    options.operation ??
+    (existingTarget && existingTargetStats && existingTargetStats.totalTopics > 0
+      ? 'append'
+      : options.subjectId || options.trackKind === 'cs_fundamentals'
+        ? 'add_subject'
+        : 'create_track')
+
   const checksum = computeDeterministicChecksum(
     JSON.stringify({
       trackKind: options.trackKind,
       track,
+      subjectId: resolvedSubjectId ?? null,
       modules: validatedModules,
       topLevelAssignments,
       reinforcementBuffer: reinforcementBuffer ?? null,
     })
   )
 
-  const existingPaths = options.existingPaths || []
-  const duplicateOtherTrack = existingPaths.find(
-    (p) =>
-      inferTrackKind(p) !== options.trackKind &&
-      (p.importChecksum === checksum || (p.importedChecksums || []).includes(checksum))
-  )
-  if (duplicateOtherTrack) {
-    throw new Error(
-      `Duplicate import blocked: this exact syllabus JSON is already imported under "${duplicateOtherTrack.title}" (${duplicateOtherTrack.id}).`
+  if (operation === 'create_track' || operation === 'add_subject') {
+    const duplicateExactElsewhere = existingPaths.find(
+      (p) =>
+        (p.importChecksum === checksum || (p.importedChecksums || []).includes(checksum)) &&
+        computeLearnerPathStats(p).totalTopics > 0
     )
-  }
-
-  const existingSameTrack = existingPaths.find((p) => inferTrackKind(p) === options.trackKind)
-  const existingStats = existingSameTrack ? computeLearnerPathStats(existingSameTrack) : null
-  const isAppendMode = Boolean(existingSameTrack && existingStats && existingStats.totalTopics > 0)
-  const targetPathId =
-    existingSameTrack?.id || (options.trackKind === 'mern' ? 'lp_mern_fullstack' : 'lp_dsa_cpp_90d')
-
-  if (!isAppendMode) {
-    const duplicateSameTrackChecksum =
-      existingSameTrack &&
-      (existingSameTrack.importChecksum === checksum ||
-        (existingSameTrack.importedChecksums || []).includes(checksum))
-    if (duplicateSameTrackChecksum) {
+    if (duplicateExactElsewhere) {
       throw new Error(
-        `Duplicate import blocked: this exact syllabus JSON is already imported under "${existingSameTrack.title}" (${existingSameTrack.id}).`
+        `Duplicate import blocked: this exact syllabus JSON is already imported under "${duplicateExactElsewhere.title}" (${duplicateExactElsewhere.id}).`
       )
+    }
+
+    let targetPathId: string
+    if (operation === 'add_subject') {
+      const canonical = resolvedSubjectId
+        ? CS_FUNDAMENTALS_SUBJECTS.find((s) => s.subjectId === resolvedSubjectId.toLowerCase())
+        : undefined
+      targetPathId =
+        options.targetPathId ||
+        canonical?.pathId ||
+        (resolvedSubjectId
+          ? `cs_${sanitizeRtdbKeyPart(resolvedSubjectId, 'subject')}`
+          : slugifyLearnerKey(title, 'cs'))
+      const occupiedSubject = existingPaths.find(
+        (p) => p.id === targetPathId && computeLearnerPathStats(p).totalTopics > 0
+      )
+      if (occupiedSubject) {
+        throw new Error(
+          `Subject "${occupiedSubject.title}" already has imported syllabus topics. Switch import mode to "Append Syllabus" or "Update Existing Content" to preserve progress.`
+        )
+      }
+    } else {
+      if (options.targetPathId) {
+        targetPathId = options.targetPathId
+      } else if (options.trackKind === 'mern' && (!existingTarget || existingTargetStats?.totalTopics === 0)) {
+        targetPathId = 'lp_mern_fullstack'
+      } else if (options.trackKind === 'dsa' && (!existingTarget || existingTargetStats?.totalTopics === 0)) {
+        targetPathId = 'lp_dsa_cpp_90d'
+      } else {
+        const baseSlug = slugifyLearnerKey(title, 'lp')
+        const collision = existingPaths.some((p) => p.id === baseSlug)
+        targetPathId = collision ? `${baseSlug}_${checksum.slice(0, 6)}` : baseSlug
+      }
     }
 
     return {
       mode: 'create',
+      operation,
       targetPathId,
+      targetTrackKind:
+        operation === 'add_subject' && !options.parentTrackId
+          ? options.trackKind === 'custom'
+            ? 'cs_fundamentals'
+            : options.trackKind
+          : options.trackKind,
+      parentTrackId:
+        operation === 'add_subject'
+          ? options.parentTrackId || 'cs_fundamentals'
+          : options.parentTrackId,
+      parentTrackTitle:
+        operation === 'add_subject'
+          ? options.parentTrackTitle || 'Computer Science Fundamentals'
+          : options.parentTrackTitle,
+      subjectId: resolvedSubjectId,
+      subjectName: resolvedSubjectName || (operation === 'add_subject' ? title : undefined),
       track,
       title,
       technology,
@@ -1558,7 +2731,10 @@ export function parseAndValidateSyllabusJson(
       newTopicCount: topicCount,
       newAssignmentCount: assignmentCount,
       newReinforcementTaskCount: reinforcementTaskCount,
+      updatedModuleCount: 0,
+      updatedTopicCount: 0,
       modules: validatedModules,
+      existingModuleAdditions: [],
       skippedDuplicateModules: [],
       duplicateModuleIds: [],
       duplicateTopicIds: [],
@@ -1569,8 +2745,15 @@ export function parseAndValidateSyllabusJson(
     }
   }
 
-  // SAFE APPEND MODE for existing track with topics & progress
-  const basePath = existingSameTrack!
+  // SAFE APPEND OR EXPLICIT UPDATE MODE
+  const basePath = existingTarget
+  if (!basePath) {
+    throw new Error(
+      `No existing target track/subject was found for ${operation}. Choose "Create New Track" or "Add New Subject" instead.`
+    )
+  }
+
+  const baseStats = computeLearnerPathStats(basePath)
   const knownChecksums = new Set<string>(
     [basePath.importChecksum, ...(basePath.importedChecksums || [])].filter(
       (c): c is string => Boolean(c)
@@ -1578,18 +2761,13 @@ export function parseAndValidateSyllabusJson(
   )
   const isExactChecksumAlreadyImported = knownChecksums.has(checksum)
 
-  const existingModIds = new Set<string>()
-  const existingTopicIds = new Set<string>()
+  const existingModulesMap = new Map<string, LearnerModule>()
   let existingModAssignmentsTotal = 0
   let existingModAssignmentsDone = 0
 
   for (const mod of Object.values(basePath.modules || {})) {
-    existingModIds.add(mod.id)
-    if (mod.moduleId) existingModIds.add(mod.moduleId)
-    for (const [tKey, tVal] of Object.entries(mod.topics || {})) {
-      existingTopicIds.add(tKey)
-      if (tVal.id) existingTopicIds.add(tVal.id)
-    }
+    existingModulesMap.set(mod.id, mod)
+    if (mod.moduleId) existingModulesMap.set(mod.moduleId, mod)
     for (const asg of Object.values(mod.assignments || {})) {
       existingModAssignmentsTotal += 1
       if (asg.completed) existingModAssignmentsDone += 1
@@ -1614,15 +2792,15 @@ export function parseAndValidateSyllabusJson(
   const existingSnapshot: ExistingTrackSnapshot = {
     pathId: basePath.id,
     pathTitle: basePath.title,
-    existingModuleCount: existingStats!.totalModules,
-    existingTopicCount: existingStats!.totalTopics,
-    completedTopics: existingStats!.completedTopics,
+    existingModuleCount: baseStats.totalModules,
+    existingTopicCount: baseStats.totalTopics,
+    completedTopics: baseStats.completedTopics,
     completedAssignments:
       existingModAssignmentsDone + existingTopAssignments.filter((a) => a.completed).length,
     totalAssignments: existingModAssignmentsTotal + existingTopAssignments.length,
     completedReinforcementTasks: existingRbTasks.filter((t) => t.completed).length,
     totalReinforcementTasks: existingRbTasks.length,
-    progressPct: existingStats!.progressPct,
+    progressPct: baseStats.progressPct,
   }
 
   const duplicateModuleIds: string[] = []
@@ -1630,104 +2808,216 @@ export function parseAndValidateSyllabusJson(
   const duplicateAssignmentIds: string[] = []
   const skippedDuplicateModules: ImportedSyllabusModule[] = []
   const appendModules: ImportedSyllabusModule[] = []
-  const seenIncomingTopicIds = new Set<string>()
+  const existingModuleAdditions: ModuleTopicAdditionPreview[] = []
 
   let newSectionCount = 0
   let newTopicCount = 0
   let newAssignmentCount = 0
+  let updatedModuleCount = 0
+  let updatedTopicCount = 0
 
   for (let mIdx = 0; mIdx < validatedModules.length; mIdx += 1) {
     const m = validatedModules[mIdx]
     const modKey = m.moduleId || `mod_${mIdx + 1}`
+    const matchedExistingMod = existingModulesMap.get(modKey)
 
-    if (existingModIds.has(modKey)) {
-      duplicateModuleIds.push(modKey)
-      skippedDuplicateModules.push(m)
-      // Record topic IDs from duplicate module that already exist
-      let seq = 0
-      for (const sec of m.sections || []) {
-        for (const t of sec.topics) {
-          seq += 1
-          const tid = t.id || `${modKey}__${sec.sectionId}__t_${seq}`
-          if (existingTopicIds.has(tid)) duplicateTopicIds.push(tid)
+    if (!matchedExistingMod) {
+      // Brand new module: scope topic uniqueness cleanly within this module (never reject across sibling modules!)
+      const seenModTopicIds = new Set<string>()
+      let topicSeq = 0
+
+      const buildUniqueTopicInNewMod = (
+        t: ImportedSyllabusTopic,
+        sectionId?: string
+      ): ImportedSyllabusTopic => {
+        topicSeq += 1
+        let tid =
+          t.id || (sectionId ? `${modKey}__${sectionId}__t_${topicSeq}` : `${modKey}__t_${topicSeq}`)
+        if (seenModTopicIds.has(tid)) {
+          tid = `${tid}_${topicSeq}`
         }
+        seenModTopicIds.add(tid)
+        return { ...t, id: tid }
       }
-      for (const t of m.topics || []) {
-        seq += 1
-        const tid = t.id || `${modKey}__t_${seq}`
-        if (existingTopicIds.has(tid)) duplicateTopicIds.push(tid)
+
+      const builtSections: ImportedSyllabusSection[] = []
+      for (const sec of m.sections || []) {
+        const secTopics = sec.topics.map((t) => buildUniqueTopicInNewMod(t, sec.sectionId))
+        builtSections.push({ ...sec, topics: secTopics })
+        newSectionCount += 1
+        newTopicCount += secTopics.length
       }
+
+      const builtModTopics = (m.topics || []).map((t) => buildUniqueTopicInNewMod(t))
+      newTopicCount += builtModTopics.length
+
+      const builtModAssignments = (m.assignments || []).map((a, aIdx) => ({
+        ...a,
+        id: a.id || `${modKey}_asg_${aIdx + 1}`,
+      }))
+      newAssignmentCount += builtModAssignments.length
+
+      const modCopy: ImportedSyllabusModule = {
+        ...m,
+        moduleId: modKey,
+        topics: builtModTopics,
+      }
+      if (builtSections.length > 0) modCopy.sections = builtSections
+      else delete modCopy.sections
+      if (builtModAssignments.length > 0) modCopy.assignments = builtModAssignments
+      else delete modCopy.assignments
+
+      appendModules.push(modCopy)
       continue
     }
 
-    // New module: reject any topic IDs that already exist anywhere in basePath or earlier in batch
-    let topicSeq = 0
-    const filterTopic = (
+    // Incoming module matches an existing module (`matchedExistingMod`)!
+    const existingModTopicIds = new Set<string>(Object.keys(matchedExistingMod.topics || {}))
+    const existingModTopicFingerprints = new Set<string>()
+    const existingModTopicTitles = new Set<string>()
+    for (const [tk, tv] of Object.entries(matchedExistingMod.topics || {})) {
+      if (tv.id) existingModTopicIds.add(tv.id)
+      existingModTopicIds.add(tk)
+      existingModTopicFingerprints.add(
+        `${tv.title.trim().toLowerCase()}::${(tv.submodule || '').trim().toLowerCase()}`
+      )
+      existingModTopicTitles.add(tv.title.trim().toLowerCase())
+    }
+
+    const existingModAsgIds = new Set<string>(Object.keys(matchedExistingMod.assignments || {}))
+    const existingModAsgFingerprints = new Set<string>(
+      Object.values(matchedExistingMod.assignments || {}).map(
+        (a) => `${a.title.trim().toLowerCase()}::${a.dayNumber ?? ''}`
+      )
+    )
+
+    if (operation === 'update') {
+      updatedModuleCount += 1
+    }
+
+    let topicSeq = existingModTopicIds.size
+    const seenIncomingModTopicIds = new Set<string>()
+    const addedModSections: ImportedSyllabusSection[] = []
+    const addedDirectTopics: ImportedSyllabusTopic[] = []
+    let addedTopicsInMod = 0
+    let skippedDupTopicsInMod = 0
+
+    const classifyTopicInExistingMod = (
       t: ImportedSyllabusTopic,
       sectionId?: string
     ): ImportedSyllabusTopic | null => {
       topicSeq += 1
-      const resolvedId =
-        t.id || (sectionId ? `${modKey}__${sectionId}__t_${topicSeq}` : `${modKey}__t_${topicSeq}`)
-      if (existingTopicIds.has(resolvedId) || seenIncomingTopicIds.has(resolvedId)) {
-        duplicateTopicIds.push(resolvedId)
+      const fp = `${t.title.trim().toLowerCase()}::${(t.submodule || '').trim().toLowerCase()}`
+      const titleLower = t.title.trim().toLowerCase()
+      const explicitTid = t.id
+      const isDuplicate =
+        (explicitTid !== undefined &&
+          (existingModTopicIds.has(explicitTid) || seenIncomingModTopicIds.has(explicitTid))) ||
+        existingModTopicFingerprints.has(fp) ||
+        existingModTopicTitles.has(titleLower)
+
+      if (isDuplicate) {
+        if (operation === 'update') {
+          updatedTopicCount += 1
+        } else {
+          duplicateTopicIds.push(explicitTid || `${modKey}::${t.title.trim()}`)
+          skippedDupTopicsInMod += 1
+        }
         return null
       }
-      seenIncomingTopicIds.add(resolvedId)
-      return { ...t, id: resolvedId }
+
+      let safeNewTid =
+        explicitTid ||
+        (sectionId ? `${modKey}__${sectionId}__t_${topicSeq}` : `${modKey}__t_${topicSeq}`)
+      let disambig = 1
+      while (existingModTopicIds.has(safeNewTid) || seenIncomingModTopicIds.has(safeNewTid)) {
+        disambig += 1
+        safeNewTid = sectionId
+          ? `${modKey}__${sectionId}__t_${topicSeq}_${disambig}`
+          : `${modKey}__t_${topicSeq}_${disambig}`
+      }
+      seenIncomingModTopicIds.add(safeNewTid)
+      existingModTopicIds.add(safeNewTid)
+      existingModTopicFingerprints.add(fp)
+      existingModTopicTitles.add(titleLower)
+      addedTopicsInMod += 1
+      return { ...t, id: safeNewTid }
     }
 
-    const keptSections: ImportedSyllabusSection[] = []
     for (const sec of m.sections || []) {
       const keptSecTopics = sec.topics
-        .map((t) => filterTopic(t, sec.sectionId))
+        .map((t) => classifyTopicInExistingMod(t, sec.sectionId))
         .filter((t): t is ImportedSyllabusTopic => Boolean(t))
       if (keptSecTopics.length > 0) {
-        keptSections.push({ ...sec, topics: keptSecTopics })
-        newSectionCount += 1
+        addedModSections.push({ ...sec, topics: keptSecTopics })
+        if (!matchedExistingMod.sections?.[sec.sectionId]) {
+          newSectionCount += 1
+        }
         newTopicCount += keptSecTopics.length
       }
     }
 
-    const keptModTopics = (m.topics || [])
-      .map((t) => filterTopic(t))
-      .filter((t): t is ImportedSyllabusTopic => Boolean(t))
-    newTopicCount += keptModTopics.length
+    for (const t of m.topics || []) {
+      const res = classifyTopicInExistingMod(t)
+      if (res) {
+        addedDirectTopics.push(res)
+        newTopicCount += 1
+      }
+    }
 
-    const keptModAssignments = (m.assignments || []).map((a, aIdx) => ({
-      ...a,
-      id: a.id || `${modKey}_asg_${aIdx + 1}`,
-    }))
+    const addedModAsgs: ImportedSyllabusAssignment[] = []
+    let asgSeq = existingModAsgIds.size
+    for (let aIdx = 0; aIdx < (m.assignments || []).length; aIdx += 1) {
+      const a = m.assignments![aIdx]
+      const fp = `${a.title.trim().toLowerCase()}::${a.dayNumber ?? ''}`
+      if (
+        (a.id && existingModAsgIds.has(a.id)) ||
+        existingModAsgFingerprints.has(fp)
+      ) {
+        if (operation === 'append') {
+          duplicateAssignmentIds.push(a.id || a.title)
+        }
+        continue
+      }
+      asgSeq += 1
+      let safeAid = a.id || `${modKey}_asg_${asgSeq}`
+      while (existingModAsgIds.has(safeAid)) {
+        asgSeq += 1
+        safeAid = `${modKey}_asg_${asgSeq}`
+      }
+      existingModAsgIds.add(safeAid)
+      existingModAsgFingerprints.add(fp)
+      addedModAsgs.push({ ...a, id: safeAid })
+      newAssignmentCount += 1
+    }
 
-    const originalModTopicCount =
-      (m.sections || []).reduce((acc, s) => acc + s.topics.length, 0) + (m.topics || []).length
-    const keptTotalModTopics =
-      keptSections.reduce((acc, s) => acc + s.topics.length, 0) + keptModTopics.length
-
-    // If a module had topics originally and ALL of them were rejected as duplicate IDs (with 0 assignments), do not append an empty module shell
-    if (originalModTopicCount > 0 && keptTotalModTopics === 0 && keptModAssignments.length === 0) {
+    if (operation === 'update') {
+      existingModuleAdditions.push({
+        moduleId: modKey,
+        title: m.title,
+        addedTopicsCount: addedTopicsInMod,
+        addedAssignmentsCount: addedModAsgs.length,
+        skippedDuplicateTopicsCount: skippedDupTopicsInMod,
+        ...(addedModSections.length > 0 ? { sections: addedModSections } : {}),
+        topics: addedDirectTopics,
+        ...(addedModAsgs.length > 0 ? { assignments: addedModAsgs } : {}),
+      })
+      // Preserve incoming module metadata on `appendModules`? No, update patch inspects `existingModuleAdditions` + full `m` via separate map below.
+    } else if (addedTopicsInMod > 0 || addedModAsgs.length > 0) {
+      existingModuleAdditions.push({
+        moduleId: modKey,
+        title: m.title,
+        addedTopicsCount: addedTopicsInMod,
+        addedAssignmentsCount: addedModAsgs.length,
+        skippedDuplicateTopicsCount: skippedDupTopicsInMod,
+        ...(addedModSections.length > 0 ? { sections: addedModSections } : {}),
+        topics: addedDirectTopics,
+        ...(addedModAsgs.length > 0 ? { assignments: addedModAsgs } : {}),
+      })
+    } else {
       duplicateModuleIds.push(modKey)
       skippedDuplicateModules.push(m)
-      continue
     }
-
-    newAssignmentCount += keptModAssignments.length
-    const modCopy: ImportedSyllabusModule = {
-      ...m,
-      moduleId: modKey,
-      topics: keptModTopics,
-    }
-    if (keptSections.length > 0) {
-      modCopy.sections = keptSections
-    } else {
-      delete modCopy.sections
-    }
-    if (keptModAssignments.length > 0) {
-      modCopy.assignments = keptModAssignments
-    } else {
-      delete modCopy.assignments
-    }
-    appendModules.push(modCopy)
   }
 
   const appendTopAssignments: ImportedSyllabusAssignment[] = []
@@ -1748,7 +3038,7 @@ export function parseAndValidateSyllabusJson(
       existingTopAssignmentIds.has(deterministicId) ||
       existingTopAssignmentFingerprints.has(fp)
     ) {
-      duplicateAssignmentIds.push(a.id || a.title)
+      if (operation === 'append') duplicateAssignmentIds.push(a.id || a.title)
       continue
     }
     existingTopAssignmentIds.add(deterministicId)
@@ -1794,12 +3084,27 @@ export function parseAndValidateSyllabusJson(
 
   const newReinforcementTaskCount = appendReinforcementBuffer?.tasks.length ?? 0
   const hasNewItemsToAppend =
-    !isExactChecksumAlreadyImported &&
-    (appendModules.length > 0 || appendTopAssignments.length > 0 || newReinforcementTaskCount > 0)
+    operation === 'update'
+      ? updatedModuleCount > 0 ||
+        appendModules.length > 0 ||
+        existingModuleAdditions.some((a) => a.addedTopicsCount > 0 || a.addedAssignmentsCount > 0) ||
+        appendTopAssignments.length > 0 ||
+        newReinforcementTaskCount > 0
+      : !isExactChecksumAlreadyImported &&
+        (appendModules.length > 0 ||
+          existingModuleAdditions.some((a) => a.addedTopicsCount > 0 || a.addedAssignmentsCount > 0) ||
+          appendTopAssignments.length > 0 ||
+          newReinforcementTaskCount > 0)
 
   return {
-    mode: 'append',
-    targetPathId,
+    mode: operation === 'update' ? 'update' : 'append',
+    operation,
+    targetPathId: basePath.id,
+    targetTrackKind: inferTrackKind(basePath),
+    parentTrackId: basePath.parentTrackId,
+    parentTrackTitle: basePath.parentTrackTitle,
+    subjectId: basePath.subjectId,
+    subjectName: basePath.subjectName,
     existingSnapshot,
     track,
     title: basePath.title,
@@ -1820,7 +3125,15 @@ export function parseAndValidateSyllabusJson(
     newTopicCount: hasNewItemsToAppend ? newTopicCount : 0,
     newAssignmentCount: hasNewItemsToAppend ? newAssignmentCount : 0,
     newReinforcementTaskCount: hasNewItemsToAppend ? newReinforcementTaskCount : 0,
-    modules: hasNewItemsToAppend ? appendModules : [],
+    updatedModuleCount: operation === 'update' ? updatedModuleCount : 0,
+    updatedTopicCount: operation === 'update' ? updatedTopicCount : 0,
+    modules:
+      operation === 'update'
+        ? validatedModules
+        : hasNewItemsToAppend
+          ? appendModules
+          : [],
+    existingModuleAdditions: hasNewItemsToAppend ? existingModuleAdditions : [],
     skippedDuplicateModules,
     duplicateModuleIds,
     duplicateTopicIds,
@@ -1992,10 +3305,17 @@ function buildReinforcementTasksRecord(
 
 export function buildLearnerPathFromValidatedSyllabus(
   preview: ValidatedSyllabusPreview,
-  trackKind: 'mern' | 'dsa'
+  trackKind?: LearnerTrackKind
 ): LearnerPath {
   const now = new Date().toISOString()
-  const pathId = trackKind === 'mern' ? 'lp_mern_fullstack' : 'lp_dsa_cpp_90d'
+  const resolvedKind = trackKind ?? preview.targetTrackKind
+  const pathId =
+    preview.targetPathId ||
+    (resolvedKind === 'mern'
+      ? 'lp_mern_fullstack'
+      : resolvedKind === 'dsa'
+        ? 'lp_dsa_cpp_90d'
+        : slugifyLearnerKey(preview.title, 'lp'))
   const modules: Record<string, LearnerModule> = {}
 
   preview.modules.forEach((m, mIdx) => {
@@ -2008,7 +3328,7 @@ export function buildLearnerPathFromValidatedSyllabus(
     title: preview.title,
     technology: preview.technology,
     track: preview.track,
-    trackKind,
+    trackKind: resolvedKind,
     description: preview.description,
     difficulty: preview.difficulty,
     targetDate: '',
@@ -2019,6 +3339,10 @@ export function buildLearnerPathFromValidatedSyllabus(
     createdAt: now,
     updatedAt: now,
   }
+  if (preview.parentTrackId) pathObj.parentTrackId = preview.parentTrackId
+  if (preview.parentTrackTitle) pathObj.parentTrackTitle = preview.parentTrackTitle
+  if (preview.subjectId) pathObj.subjectId = preview.subjectId
+  if (preview.subjectName) pathObj.subjectName = preview.subjectName
   if (preview.duration) pathObj.duration = preview.duration
   if (preview.dateRange) pathObj.dateRange = preview.dateRange
   if (preview.topLevelAssignments.length > 0) {
@@ -2054,14 +3378,12 @@ export function buildSafeAppendPatchForPath(
   }
 
   const existingModules = existingPath.modules || {}
-  const existingTopicIds = new Set<string>()
+  const existingModulesByKey = new Map<string, LearnerModule>()
   let maxModuleOrder = 0
   for (const mod of Object.values(existingModules)) {
     maxModuleOrder = Math.max(maxModuleOrder, Number(mod.order || 0))
-    for (const [tKey, tVal] of Object.entries(mod.topics || {})) {
-      existingTopicIds.add(tKey)
-      if (tVal.id) existingTopicIds.add(tVal.id)
-    }
+    existingModulesByKey.set(mod.id, mod)
+    if (mod.moduleId) existingModulesByKey.set(mod.moduleId, mod)
   }
 
   const existingTopAssignments = existingPath.assignments || {}
@@ -2076,24 +3398,116 @@ export function buildSafeAppendPatchForPath(
   let appendedAssignmentsCount = 0
   let appendedReinforcementCount = 0
 
+  // 1. Append brand-new modules
   preview.modules.forEach((m, idx) => {
     const modKey = m.moduleId || `mod_${maxModuleOrder + idx + 1}`
-    if (existingModules[modKey]) {
-      throw new Error(`Safety guard aborted append: module "${modKey}" already exists.`)
+    if (existingModulesByKey.has(modKey)) {
+      return // handled safely by existingModuleAdditions in append mode
     }
-    const builtMod = buildLearnerModuleFromImported(m, maxModuleOrder + idx + 1)
-    for (const tid of Object.keys(builtMod.topics || {})) {
-      if (existingTopicIds.has(tid)) {
-        throw new Error(`Safety guard aborted append: topic ID "${tid}" already exists.`)
-      }
-      existingTopicIds.add(tid)
-    }
+    const builtMod = buildLearnerModuleFromImported(m, maxModuleOrder + appendedModulesCount + 1)
     appendedModulesCount += 1
     appendedTopicsCount += Object.keys(builtMod.topics || {}).length
     appendedAssignmentsCount += Object.keys(builtMod.assignments || {}).length
     patch[`modules/${builtMod.id}`] = stripUndefinedDeep(builtMod)
   })
 
+  // 2. Append new topics / sections / assignments into existing modules without touching existing topics
+  for (const modAdd of preview.existingModuleAdditions || []) {
+    const targetMod = existingModulesByKey.get(modAdd.moduleId)
+    if (!targetMod) continue
+    const targetModKey = targetMod.id
+    let maxTopicOrder = Math.max(
+      0,
+      ...Object.values(targetMod.topics || {}).map((t) => Number(t.order || 0))
+    )
+    let maxSecOrder = Math.max(
+      0,
+      ...Object.values(targetMod.sections || {}).map((s) => Number(s.order || 0))
+    )
+    let maxModAsgOrder = Math.max(
+      0,
+      ...Object.values(targetMod.assignments || {}).map((a) => Number(a.order || 0))
+    )
+
+    for (const sec of modAdd.sections || []) {
+      const existingSec = targetMod.sections?.[sec.sectionId]
+      const addedTopicIds: string[] = []
+      for (const t of sec.topics) {
+        const tid = t.id || `${targetModKey}__${sec.sectionId}__t_${maxTopicOrder + 1}`
+        if (targetMod.topics?.[tid]) continue
+        maxTopicOrder += 1
+        const topicObj: LearnerTopic = {
+          id: tid,
+          submodule: t.submodule?.trim() || sec.title,
+          title: t.title.trim(),
+          order: maxTopicOrder,
+          completed: false,
+          notes: t.notes?.trim() || '',
+          tasks: {},
+          resources: [],
+          sectionId: sec.sectionId,
+          sectionTitle: sec.title,
+        }
+        if (typeof t.dayNumber === 'number') topicObj.dayNumber = t.dayNumber
+        if (t.type) topicObj.type = t.type
+        patch[`modules/${targetModKey}/topics/${tid}`] = stripUndefinedDeep(topicObj)
+        addedTopicIds.push(tid)
+        appendedTopicsCount += 1
+      }
+      if (addedTopicIds.length > 0) {
+        if (existingSec) {
+          const mergedTopicIds = Array.from(new Set([...(existingSec.topicIds || []), ...addedTopicIds]))
+          patch[`modules/${targetModKey}/sections/${sec.sectionId}/topicIds`] = mergedTopicIds
+        } else {
+          maxSecOrder += 1
+          const newSec: LearnerSection = {
+            id: sec.sectionId,
+            sectionId: sec.sectionId,
+            title: sec.title,
+            order: maxSecOrder,
+            topicIds: addedTopicIds,
+          }
+          if (sec.duration) newSec.duration = sec.duration
+          if (sec.dateRange) newSec.dateRange = sec.dateRange
+          if (sec.dayRange) newSec.dayRange = sec.dayRange
+          patch[`modules/${targetModKey}/sections/${sec.sectionId}`] = stripUndefinedDeep(newSec)
+        }
+      }
+    }
+
+    for (const t of modAdd.topics || []) {
+      const tid = t.id || `${targetModKey}__t_${maxTopicOrder + 1}`
+      if (targetMod.topics?.[tid]) continue
+      maxTopicOrder += 1
+      const topicObj: LearnerTopic = {
+        id: tid,
+        submodule: t.submodule?.trim() || targetMod.title,
+        title: t.title.trim(),
+        order: maxTopicOrder,
+        completed: false,
+        notes: t.notes?.trim() || '',
+        tasks: {},
+        resources: [],
+      }
+      if (typeof t.dayNumber === 'number') topicObj.dayNumber = t.dayNumber
+      if (t.type) topicObj.type = t.type
+      patch[`modules/${targetModKey}/topics/${tid}`] = stripUndefinedDeep(topicObj)
+      appendedTopicsCount += 1
+    }
+
+    if (modAdd.assignments && modAdd.assignments.length > 0) {
+      const asgRec = buildSafeAssignmentsRecord(modAdd.assignments, targetModKey, maxModAsgOrder + 1)
+      for (const [aid, aObj] of Object.entries(asgRec)) {
+        if (!targetMod.assignments?.[aid]) {
+          maxModAsgOrder += 1
+          patch[`modules/${targetModKey}/assignments/${aid}`] = stripUndefinedDeep(aObj)
+          appendedAssignmentsCount += 1
+        }
+      }
+    }
+  }
+
+  // 3. Append new top-level assignments
   if (preview.topLevelAssignments.length > 0) {
     const newAsgRecord = buildSafeAssignmentsRecord(
       preview.topLevelAssignments,
@@ -2109,6 +3523,7 @@ export function buildSafeAppendPatchForPath(
     }
   }
 
+  // 4. Append new reinforcement buffer tasks
   if (preview.reinforcementBuffer && preview.reinforcementBuffer.tasks.length > 0) {
     if (!existingPath.reinforcementBuffer) {
       const buf: LearnerReinforcementBuffer = {
@@ -2161,6 +3576,175 @@ export function buildSafeAppendPatchForPath(
     appendedTopicsCount,
     appendedAssignmentsCount,
     appendedReinforcementCount,
+  }
+}
+
+export function buildSafeUpdatePatchForPath(
+  existingPath: LearnerPath,
+  preview: ValidatedSyllabusPreview
+): {
+  patch: Record<string, unknown>
+  updatedModulesCount: number
+  updatedTopicsCount: number
+  addedModulesCount: number
+  addedTopicsCount: number
+} {
+  const existingModulesByKey = new Map<string, LearnerModule>()
+  let maxModuleOrder = 0
+  for (const mod of Object.values(existingPath.modules || {})) {
+    maxModuleOrder = Math.max(maxModuleOrder, Number(mod.order || 0))
+    existingModulesByKey.set(mod.id, mod)
+    if (mod.moduleId) existingModulesByKey.set(mod.moduleId, mod)
+  }
+
+  const patch: Record<string, unknown> = {}
+  let updatedModulesCount = 0
+  let updatedTopicsCount = 0
+  let addedModulesCount = 0
+  let addedTopicsCount = 0
+
+  preview.modules.forEach((m) => {
+    const modKey = m.moduleId || `mod_${maxModuleOrder + addedModulesCount + 1}`
+    const existingMod = existingModulesByKey.get(modKey)
+
+    if (!existingMod) {
+      addedModulesCount += 1
+      const builtMod = buildLearnerModuleFromImported(m, maxModuleOrder + addedModulesCount)
+      addedTopicsCount += Object.keys(builtMod.topics || {}).length
+      patch[`modules/${builtMod.id}`] = stripUndefinedDeep(builtMod)
+      return
+    }
+
+    const targetModKey = existingMod.id
+    updatedModulesCount += 1
+    patch[`modules/${targetModKey}/title`] = m.title.trim()
+    if (m.description) patch[`modules/${targetModKey}/description`] = m.description.trim()
+    if (m.duration) patch[`modules/${targetModKey}/duration`] = m.duration
+    if (m.dateRange) patch[`modules/${targetModKey}/dateRange`] = m.dateRange
+    if (m.dayRange) patch[`modules/${targetModKey}/dayRange`] = m.dayRange
+
+    // Build lookup by topic ID and normalized title inside existingMod
+    const existingTopicsById = new Map<string, LearnerTopic>()
+    const existingTopicsByTitle = new Map<string, LearnerTopic>()
+    let maxTopicOrder = 0
+    for (const [tk, tv] of Object.entries(existingMod.topics || {})) {
+      maxTopicOrder = Math.max(maxTopicOrder, Number(tv.order || 0))
+      existingTopicsById.set(tk, tv)
+      if (tv.id) existingTopicsById.set(tv.id, tv)
+      existingTopicsByTitle.set(tv.title.trim().toLowerCase(), tv)
+    }
+
+    const syncTopic = (t: ImportedSyllabusTopic, fallbackSub: string, sectionMeta?: { sectionId: string; sectionTitle: string }) => {
+      const existingTopic =
+        (t.id ? existingTopicsById.get(t.id) : undefined) ||
+        existingTopicsByTitle.get(t.title.trim().toLowerCase())
+
+      if (existingTopic) {
+        updatedTopicsCount += 1
+        // Update ONLY metadata fields — NEVER touch completed, completedAt, tasks, resources, or user notes
+        patch[`modules/${targetModKey}/topics/${existingTopic.id}/title`] = t.title.trim()
+        patch[`modules/${targetModKey}/topics/${existingTopic.id}/submodule`] =
+          t.submodule?.trim() || fallbackSub
+        if (typeof t.dayNumber === 'number') {
+          patch[`modules/${targetModKey}/topics/${existingTopic.id}/dayNumber`] = t.dayNumber
+        }
+        if (t.type) {
+          patch[`modules/${targetModKey}/topics/${existingTopic.id}/type`] = t.type
+        }
+        if (!existingTopic.notes && t.notes?.trim()) {
+          patch[`modules/${targetModKey}/topics/${existingTopic.id}/notes`] = t.notes.trim()
+        }
+        return existingTopic.id
+      }
+
+      maxTopicOrder += 1
+      let newId =
+        t.id ||
+        (sectionMeta
+          ? `${targetModKey}__${sectionMeta.sectionId}__t_${maxTopicOrder}`
+          : `${targetModKey}__t_${maxTopicOrder}`)
+      while (existingTopicsById.has(newId)) {
+        maxTopicOrder += 1
+        newId = sectionMeta
+          ? `${targetModKey}__${sectionMeta.sectionId}__t_${maxTopicOrder}`
+          : `${targetModKey}__t_${maxTopicOrder}`
+      }
+      addedTopicsCount += 1
+      const newTopic: LearnerTopic = {
+        id: newId,
+        submodule: t.submodule?.trim() || fallbackSub,
+        title: t.title.trim(),
+        order: maxTopicOrder,
+        completed: false,
+        notes: t.notes?.trim() || '',
+        tasks: {},
+        resources: [],
+      }
+      if (typeof t.dayNumber === 'number') newTopic.dayNumber = t.dayNumber
+      if (t.type) newTopic.type = t.type
+      if (sectionMeta) {
+        newTopic.sectionId = sectionMeta.sectionId
+        newTopic.sectionTitle = sectionMeta.sectionTitle
+      }
+      existingTopicsById.set(newId, newTopic)
+      patch[`modules/${targetModKey}/topics/${newId}`] = stripUndefinedDeep(newTopic)
+      return newId
+    }
+
+    let maxSecOrder = Math.max(
+      0,
+      ...Object.values(existingMod.sections || {}).map((s) => Number(s.order || 0))
+    )
+    for (const sec of m.sections || []) {
+      const topicIds = sec.topics.map((t) =>
+        syncTopic(t, sec.title, { sectionId: sec.sectionId, sectionTitle: sec.title })
+      )
+      const existingSec = existingMod.sections?.[sec.sectionId]
+      if (existingSec) {
+        patch[`modules/${targetModKey}/sections/${sec.sectionId}/title`] = sec.title
+        patch[`modules/${targetModKey}/sections/${sec.sectionId}/topicIds`] = Array.from(
+          new Set([...(existingSec.topicIds || []), ...topicIds])
+        )
+      } else {
+        maxSecOrder += 1
+        const secObj: LearnerSection = {
+          id: sec.sectionId,
+          sectionId: sec.sectionId,
+          title: sec.title,
+          order: maxSecOrder,
+          topicIds,
+        }
+        if (sec.duration) secObj.duration = sec.duration
+        if (sec.dateRange) secObj.dateRange = sec.dateRange
+        if (sec.dayRange) secObj.dayRange = sec.dayRange
+        patch[`modules/${targetModKey}/sections/${sec.sectionId}`] = stripUndefinedDeep(secObj)
+      }
+    }
+
+    for (const t of m.topics || []) {
+      syncTopic(t, m.title)
+    }
+  })
+
+  if (preview.duration) patch.duration = preview.duration
+  if (preview.dateRange) patch.dateRange = preview.dateRange
+  patch.importedChecksums = Array.from(
+    new Set(
+      [
+        existingPath.importChecksum,
+        ...(existingPath.importedChecksums || []),
+        preview.checksum,
+      ].filter((c): c is string => Boolean(c))
+    )
+  )
+  patch.updatedAt = new Date().toISOString()
+
+  return {
+    patch,
+    updatedModulesCount,
+    updatedTopicsCount,
+    addedModulesCount,
+    addedTopicsCount,
   }
 }
 

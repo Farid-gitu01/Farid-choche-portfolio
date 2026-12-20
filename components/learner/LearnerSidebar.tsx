@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarCheck,
   Code2,
+  Cpu,
   FolderGit2,
   FolderTree,
   History,
@@ -24,6 +25,7 @@ export type LearnerTab =
   | 'paths'
   | 'mern'
   | 'dsa'
+  | 'cs_fundamentals'
   | 'modules'
   | 'topics'
   | 'daily'
@@ -75,6 +77,11 @@ export function LearnerSidebar({
       items: [
         { id: 'mern', label: 'MERN / Full-Stack', icon: <Code2 className="w-4 h-4" /> },
         { id: 'dsa', label: 'DSA with C++', icon: <BookOpen className="w-4 h-4" /> },
+        {
+          id: 'cs_fundamentals',
+          label: 'CS Fundamentals',
+          icon: <Cpu className="w-4 h-4" />,
+        },
       ],
     },
     {
