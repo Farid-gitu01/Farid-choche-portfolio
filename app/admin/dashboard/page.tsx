@@ -3,7 +3,8 @@
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/components/AdminAuthProvider'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { authService } from '@/lib/firebase-auth'
 import { db } from '@/lib/firebase-db'
 import { fileStorage } from '@/lib/firebase-storage'
@@ -47,6 +48,8 @@ import TechStackManager from '@/components/admin/TechStackManager'
 import SocialMediaManager from '@/components/admin/SocialMediaManager'
 import LearningAreaManager from '@/components/admin/LearningAreaManager'
 import AnalyticsCharts, { type ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
+import AdminOverview from '@/components/admin/AdminOverview'
+import { buildAdminDemoData, type AdminOverviewDataset } from '@/lib/admin-demo-data'
 import ContactMessagesManager from '@/components/admin/ContactMessagesManager'
 import { MultiImageManager, SingleImageField } from '@/components/admin/ImageUploadField'
 import {
@@ -140,10 +143,10 @@ function AdminSidebar({
               type="button"
               key={item.id}
               onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-[#B4FF39] text-[#0A0B0F] font-semibold'
-                  : 'text-[#9CA3AF] hover:bg-[#B4FF39]/10 hover:text-[#B4FF39]'
+                  ? 'bg-[#B4FF39] text-[#0A0B0F] font-semibold shadow-sm'
+                  : 'text-[#9CA3AF] hover:bg-[#B4FF39]/10 hover:text-[#B4FF39] hover:translate-x-0.5'
               }`}
             >
               <span className={isActive ? 'text-[#0A0B0F]' : 'text-[#9CA3AF]'}>
@@ -187,6 +190,9 @@ export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({})
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
+  const [demoMode, setDemoMode] = useState(false)
+  const prefersReducedMotion = useReducedMotion()
+  const demoSnapshot = useMemo(() => buildAdminDemoData(), [])
   const [learningSubTab, setLearningSubTab] = useState<'progress' | 'roadmaps'>('progress')
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
@@ -722,6 +728,46 @@ export default function AdminDashboard() {
     }
   }
 
+  const overviewDataset: AdminOverviewDataset = useMemo(() => {
+    if (demoMode) return demoSnapshot
+    return {
+      profile: data.profile || {},
+      projects: data.projects || [],
+      workingProjects,
+      skills: data.skills || [],
+      techStackItems,
+      experience: data.experience || [],
+      certifications: data.certifications || [],
+      progressItems,
+      learningPaths,
+      englishTopics,
+      englishRecordings,
+      socialAccounts,
+      socialPosts,
+      messages,
+      analyticsRaw,
+      activityFeed: [],
+    }
+  }, [
+    demoMode,
+    demoSnapshot,
+    data.profile,
+    data.projects,
+    data.skills,
+    data.experience,
+    data.certifications,
+    workingProjects,
+    techStackItems,
+    progressItems,
+    learningPaths,
+    englishTopics,
+    englishRecordings,
+    socialAccounts,
+    socialPosts,
+    messages,
+    analyticsRaw,
+  ])
+
   if (authLoading || (user && loading)) {
     return (
       <div className="min-h-screen bg-[#12141C] flex items-center justify-center">
@@ -780,7 +826,7 @@ export default function AdminDashboard() {
           type="button"
           aria-label="Open admin sidebar"
           onClick={() => setMobileSidebarOpen(true)}
-          className="p-1.5 rounded-lg border border-white/10 text-[#9CA3AF] hover:text-white hover:bg-[#F1EDFF] transition-colors"
+          className="p-1.5 rounded-lg border border-white/10 text-[#9CA3AF] hover:text-white hover:bg-white/10 transition-colors"
         >
           <Icons.Menu />
         </button>
@@ -829,104 +875,58 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-white tracking-tight">
-                    Command Overview
-                  </h2>
-                  <p className="text-sm text-[#9CA3AF]">
-                    Real-time summary of your portfolio, learning modules, and incoming inquiries.
-                  </p>
-                </div>
-                <Link
-                  href="/"
-                  className="px-4 py-2 rounded-xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 text-xs font-semibold text-white hover:text-[#B4FF39] transition-colors"
-                >
-                  Open Live Portfolio ↗
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
-                    Portfolio Projects
-                  </p>
-                  <p className="text-2xl font-bold text-white mt-1">
-                    {(data.projects?.length || 0) + workingProjects.length}
-                  </p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">
-                    {data.projects?.length || 0} showcase · {workingProjects.length} working
-                  </p>
-                </div>
-
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
-                    Skills &amp; Tech Stack
-                  </p>
-                  <p className="text-2xl font-bold text-white mt-1">
-                    {(data.skills?.length || 0) + techStackItems.length}
-                  </p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">
-                    {data.skills?.length || 0} core · {techStackItems.length} cataloged
-                  </p>
-                </div>
-
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
-                    Contact Inquiries
-                  </p>
-                  <p className="text-2xl font-bold text-[#B4FF39] mt-1">{messages.length}</p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">
-                    {messages.filter((m) => m.status === 'unread').length} unread messages
-                  </p>
-                </div>
-
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-5">
-                  <p className="text-xs font-mono uppercase tracking-wider text-[#9CA3AF]">
-                    Learning &amp; Practice
-                  </p>
-                  <p className="text-2xl font-bold text-white mt-1">
-                    {learningPaths.length + progressItems.length}
-                  </p>
-                  <p className="text-xs text-[#9CA3AF] mt-1">
-                    {englishRecordings.length} private audio logs
-                  </p>
-                </div>
-              </div>
-
-              {(data.projects?.length || 0) === 0 &&
-                (data.skills?.length || 0) === 0 &&
-                messages.length === 0 &&
-                progressItems.length === 0 && (
-                  <div className="rounded-2xl border border-dashed border-white/15 bg-[#12141C] p-8 text-center space-y-2">
-                    <h3 className="text-base font-bold text-white">
-                      Workspace Connected — Ready for Real Records
-                    </h3>
-                    <p className="text-sm text-[#9CA3AF] max-w-lg mx-auto">
-                      No sample records are preloaded. Use the sidebar modules to add your profile
-                      metadata, projects, skills, experience, and learning roadmaps.
-                    </p>
-                  </div>
-                )}
+          {demoMode && (
+            <div
+              role="region"
+              aria-label="Demo mode notice"
+              className="mb-6 px-4 py-3 rounded-xl border border-amber-400/35 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200"
+            >
+              <span>
+                <strong>Demo Mode Active:</strong> Overview and Analytics are displaying temporary
+                mock data. Real Firebase CMS records are untouched.
+              </span>
+              <button
+                type="button"
+                onClick={() => setDemoMode(false)}
+                className="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 font-semibold text-amber-100 transition-colors cursor-pointer"
+              >
+                Exit Demo Mode
+              </button>
             </div>
           )}
 
-          {activeTab === 'analytics' && (
-            <AnalyticsCharts
-              projects={data.projects || []}
-              skills={data.skills || []}
-              workingProjects={workingProjects}
-              progressItems={progressItems}
-              learningPaths={learningPaths}
-              techStackItems={techStackItems}
-              socialAccounts={socialAccounts}
-              socialPosts={socialPosts}
-              messages={messages}
-              analyticsRaw={analyticsRaw}
-            />
-          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: 'easeOut' }}
+            >
+              {activeTab === 'overview' && (
+                <AdminOverview
+                  dataset={overviewDataset}
+                  demoMode={demoMode}
+                  onToggleDemoMode={() => setDemoMode((prev) => !prev)}
+                  onSelectTab={handleSelectTab}
+                />
+              )}
+
+              {activeTab === 'analytics' && (
+                <AnalyticsCharts
+                  projects={overviewDataset.projects}
+                  skills={overviewDataset.skills}
+                  workingProjects={overviewDataset.workingProjects}
+                  progressItems={overviewDataset.progressItems}
+                  learningPaths={overviewDataset.learningPaths}
+                  techStackItems={overviewDataset.techStackItems}
+                  socialAccounts={overviewDataset.socialAccounts}
+                  socialPosts={overviewDataset.socialPosts}
+                  messages={overviewDataset.messages}
+                  analyticsRaw={overviewDataset.analyticsRaw}
+                  demoMode={demoMode}
+                />
+              )}
 
           {activeTab === 'profile' && (
             <div className="space-y-6">
@@ -2036,6 +2036,8 @@ export default function AdminDashboard() {
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </main>
     </div>

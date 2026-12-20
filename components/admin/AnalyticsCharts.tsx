@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ADMIN_CARD_CLASS } from '@/components/admin/AdminUI'
 import {
   computeLearningPathProgress,
@@ -35,6 +36,7 @@ interface AnalyticsChartsProps {
   socialPosts: SocialPostEntry[]
   messages: ContactMessageRecord[]
   analyticsRaw: unknown
+  demoMode?: boolean
 }
 
 type DateRange = '7d' | '30d' | '90d' | 'all'
@@ -82,7 +84,9 @@ export default function AnalyticsCharts({
   socialPosts,
   messages,
   analyticsRaw,
+  demoMode = false,
 }: AnalyticsChartsProps) {
+  const prefersReducedMotion = useReducedMotion()
   const [dateRange, setDateRange] = useState<DateRange>('30d')
 
   const visitSeries = useMemo(
@@ -180,7 +184,9 @@ export default function AnalyticsCharts({
             Analytics &amp; Telemetry
           </h2>
           <p className="text-sm text-[#9CA3AF]">
-            Live metrics derived strictly from stored Firebase records. Zero fabricated stats.
+            {demoMode
+              ? 'Previewing isolated temporary demo data. Real Firebase records are untouched.'
+              : 'Live metrics derived strictly from stored Firebase records. Zero fabricated stats.'}
           </p>
         </div>
 
@@ -308,11 +314,15 @@ export default function AnalyticsCharts({
                   return (
                     <>
                       {coords.length > 1 && (
-                        <polyline
+                        <motion.polyline
+                          key={`ac-line-${dateRange}-${demoMode ? 'd' : 'r'}`}
                           fill="none"
                           stroke="#B4FF39"
                           strokeWidth="2.5"
                           points={polyline}
+                          initial={prefersReducedMotion ? false : { pathLength: 0.15, opacity: 0.4 }}
+                          animate={{ pathLength: 1, opacity: 1 }}
+                          transition={{ duration: 0.5 }}
                         />
                       )}
                       {coords.map((c, idx) => (
@@ -363,14 +373,18 @@ export default function AnalyticsCharts({
                 const y = 140 - barHeight
                 return (
                   <g key={bar.label}>
-                    <rect
+                    <motion.rect
+                      key={`${bar.label}-${bar.count}-${demoMode ? 'd' : 'r'}`}
                       x={x}
-                      y={y}
                       width={barWidth}
-                      height={Math.max(2, barHeight)}
                       rx="6"
                       fill={bar.count > 0 ? '#B4FF39' : 'rgba(255,255,255,0.12)'}
-                    />
+                      initial={prefersReducedMotion ? { y, height: Math.max(2, barHeight) } : { y: 140, height: 2 }}
+                      animate={{ y, height: Math.max(2, barHeight) }}
+                      transition={{ duration: 0.4, delay: idx * 0.04 }}
+                    >
+                      <title>{`${bar.label}: ${bar.count}`}</title>
+                    </motion.rect>
                     <text
                       x={x + barWidth / 2}
                       y={y - 6}
