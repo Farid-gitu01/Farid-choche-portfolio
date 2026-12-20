@@ -6,16 +6,19 @@ import { useAuth } from '@/components/AdminAuthProvider'
 import { useEffect, useState } from 'react'
 import { authService } from '@/lib/firebase-auth'
 import { db } from '@/lib/firebase-db'
+import { fileStorage } from '@/lib/firebase-storage'
 import { SUPPORTED_ROLES } from '@/lib/site-config'
 import {
   extractProfileSummary,
   parseExperienceCollection,
+  parseProjectImages,
   parseProjectsCollection,
   parseSkillsCollection,
   type CertificationItem,
   type EducationData,
   type ExperienceItem,
   type ProfileData,
+  type ProjectImageItem,
   type ProjectItem,
   type SkillItem,
 } from '@/lib/portfolio-data'
@@ -45,6 +48,7 @@ import SocialMediaManager from '@/components/admin/SocialMediaManager'
 import LearningAreaManager from '@/components/admin/LearningAreaManager'
 import AnalyticsCharts, { type ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
 import ContactMessagesManager from '@/components/admin/ContactMessagesManager'
+import { MultiImageManager, SingleImageField } from '@/components/admin/ImageUploadField'
 import {
   BarChart3,
   BookOpen,
@@ -200,10 +204,12 @@ export default function AdminDashboard() {
 
   const [profileForm, setProfileForm] = useState<ProfileData>({})
   const [newSkill, setNewSkill] = useState({ name: '', category: 'frontend', level: 90 })
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
   const [newProject, setNewProject] = useState({
     title: '',
     description: '',
     image: '',
+    images: [] as ProjectImageItem[],
     technologies: '',
     link: '',
     github: '',
@@ -490,7 +496,16 @@ export default function AdminDashboard() {
     e.preventDefault()
     setActionLoading(true)
     try {
-      await db.update('profile', profileForm)
+      const payload: Record<string, unknown> = {}
+      for (const [key, value] of Object.entries(profileForm)) {
+        if (value !== undefined) {
+          payload[key] = value
+        }
+      }
+      if (!profileForm.profileImageStoragePath) {
+        payload.profileImageStoragePath = null
+      }
+      await db.update('profile', payload)
       showStatus('success', 'Profile metadata updated successfully!')
     } catch (err) {
       console.error('Error updating profile:', err)
@@ -531,31 +546,97 @@ export default function AdminDashboard() {
     }
   }
 
+  const sanitizeProjectImages = (items: ProjectImageItem[]): ProjectImageItem[] =>
+    items.map((item, idx) => {
+      const clean: ProjectImageItem = {
+        id: item.id,
+        url: item.url,
+        source: item.source,
+        order: idx,
+      }
+      if (item.storagePath) clean.storagePath = item.storagePath
+      if (item.fileName) clean.fileName = item.fileName
+      return clean
+    })
+
+  const resetProjectForm = () => {
+    setEditingProjectId(null)
+    setNewProject({
+      title: '',
+      description: '',
+      image: '',
+      images: [],
+      technologies: '',
+      link: '',
+      github: '',
+      featured: false,
+    })
+  }
+
+  const startEditProject = (project: ProjectItem) => {
+    setEditingProjectId(project.id)
+    setNewProject({
+      title: project.title,
+      description: project.description,
+      image: project.image || '',
+      images: parseProjectImages(project.images, project.image),
+      technologies: project.technologies.join(', '),
+      link: project.link || '',
+      github: project.github || '',
+      featured: Boolean(project.featured),
+    })
+  }
+
+  const handleDeleteProject = async (project: ProjectItem) => {
+    setActionLoading(true)
+    try {
+      const projectImages = parseProjectImages(project.images, project.image)
+      const storagePaths = projectImages
+        .map((img) => img.storagePath)
+        .filter((p): p is string => Boolean(p))
+      for (const path of storagePaths) {
+        await fileStorage.delete(path).catch((err) => {
+          console.warn(`Storage cleanup failed for ${path}:`, err)
+        })
+      }
+      await db.set(`projects/${project.id}`, null)
+      if (editingProjectId === project.id) {
+        resetProjectForm()
+      }
+      showStatus('success', 'Project removed successfully.')
+    } catch (err) {
+      console.error('Error deleting project:', err)
+      showStatus('error', err instanceof Error ? err.message : 'Failed to delete project.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newProject.title.trim()) return
     setActionLoading(true)
     try {
-      const id = Date.now().toString()
+      const id = editingProjectId || Date.now().toString()
+      const cleanImages = sanitizeProjectImages(newProject.images)
+      const coverUrl = cleanImages[0]?.url || newProject.image.trim()
       const formattedProject = {
-        ...newProject,
         title: newProject.title.trim(),
+        description: newProject.description.trim(),
+        image: coverUrl,
+        images: cleanImages,
         technologies: newProject.technologies
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
+        link: newProject.link.trim(),
+        github: newProject.github.trim(),
+        featured: newProject.featured,
       }
       await db.set(`projects/${id}`, formattedProject)
-      setNewProject({
-        title: '',
-        description: '',
-        image: '',
-        technologies: '',
-        link: '',
-        github: '',
-        featured: false,
-      })
-      showStatus('success', 'Project added successfully!')
+      const wasEditing = Boolean(editingProjectId)
+      resetProjectForm()
+      showStatus('success', wasEditing ? 'Project updated successfully!' : 'Project added successfully!')
     } catch (err) {
       console.error('Error writing project record:', err)
       showStatus('error', 'Failed to add project.')
@@ -916,15 +997,24 @@ export default function AdminDashboard() {
                       className={INPUT_CLASS}
                     />
                   </div>
-                  <div>
-                    <label htmlFor="profile-image" className="block text-xs font-semibold text-white mb-1.5">Profile Image Path / URL</label>
-                    <input
-                      id="profile-image"
-                      type="text"
+                  <div className="sm:col-span-2">
+                    <SingleImageField
+                      label="Profile Image Path / URL or Local Upload"
+                      folder="profile"
+                      urlInputId="profile-image"
                       value={profileForm.profileImage || ''}
-                      onChange={(e) => setProfileForm({ ...profileForm, profileImage: e.target.value })}
-                      placeholder="/profile.jpg"
-                      className={INPUT_CLASS}
+                      storagePath={profileForm.profileImageStoragePath}
+                      placeholder="/profile.jpg or https://..."
+                      helperText="Upload a local portrait image or enter an existing path/URL, then click Save Profile Changes."
+                      previewShape="circle"
+                      disabled={actionLoading}
+                      onChange={({ url, storagePath }) =>
+                        setProfileForm({
+                          ...profileForm,
+                          profileImage: url,
+                          profileImageStoragePath: storagePath,
+                        })
+                      }
                     />
                   </div>
                   <div>
@@ -1172,18 +1262,37 @@ export default function AdminDashboard() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label htmlFor="project-image" className="block text-xs font-semibold text-white mb-1.5">Image Path / URL</label>
-                    <input
-                      id="project-image"
-                      type="text"
-                      value={newProject.image}
-                      onChange={(e) => setNewProject({ ...newProject, image: e.target.value })}
-                      className={INPUT_CLASS}
-                      placeholder="/car-selling-platform.png"
-                    />
+                {editingProjectId && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-[#B4FF39]/10 border border-[#B4FF39]/30 px-4 py-2.5">
+                    <p className="text-xs font-semibold text-[#B4FF39]">
+                      Editing project: {newProject.title || editingProjectId} (Update details or manage screenshots below)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetProjectForm}
+                      className="text-xs text-white hover:text-[#B4FF39] underline cursor-pointer shrink-0"
+                    >
+                      Cancel Edit
+                    </button>
                   </div>
+                )}
+
+                <MultiImageManager
+                  label="Project Screenshots & Images"
+                  folder="projects"
+                  images={newProject.images}
+                  disabled={actionLoading}
+                  onStatus={showStatus}
+                  onChange={(nextImages) =>
+                    setNewProject((prev) => ({
+                      ...prev,
+                      images: nextImages,
+                      image: nextImages[0]?.url || '',
+                    }))
+                  }
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="project-link" className="block text-xs font-semibold text-white mb-1.5">Live Demo URL</label>
                     <input
@@ -1246,6 +1355,14 @@ export default function AdminDashboard() {
                                 Featured
                               </span>
                             )}
+                            {(() => {
+                              const imgs = parseProjectImages(project.images, project.image)
+                              return imgs.length > 0 ? (
+                                <span className="text-[10px] tracking-wider uppercase font-mono bg-white/5 text-[#9CA3AF] border border-white/10 px-2 py-0.5 rounded">
+                                  {imgs.length} {imgs.length === 1 ? 'image' : 'images'}
+                                </span>
+                              ) : null
+                            })()}
                           </div>
                           <p className="text-xs text-[#9CA3AF] line-clamp-2 max-w-2xl">{project.description}</p>
                           <div className="flex flex-wrap gap-1 pt-1.5">
@@ -1253,14 +1370,44 @@ export default function AdminDashboard() {
                               <span key={idx} className="text-[11px] bg-[#12141C] px-2 py-0.5 rounded text-[#9CA3AF] border border-white/10 font-mono">{tech}</span>
                             ))}
                           </div>
+                          {(() => {
+                            const imgs = parseProjectImages(project.images, project.image)
+                            return imgs.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5 pt-2">
+                                {imgs.slice(0, 6).map((img, idx) => (
+                                  <img
+                                    key={img.id || idx}
+                                    src={img.url}
+                                    alt={`${project.title} screenshot ${idx + 1}`}
+                                    loading="lazy"
+                                    className="w-12 h-8 rounded object-cover border border-white/10 bg-[#12141C]"
+                                  />
+                                ))}
+                                {imgs.length > 6 && (
+                                  <span className="inline-flex items-center px-2 h-8 rounded bg-[#12141C] border border-white/10 text-[10px] text-[#9CA3AF]">
+                                    +{imgs.length - 6}
+                                  </span>
+                                )}
+                              </div>
+                            ) : null
+                          })()}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteItem('projects', project.id)}
-                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
-                        >
-                          Remove
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-start">
+                          <button
+                            type="button"
+                            onClick={() => startEditProject(project)}
+                            className="text-xs text-[#B4FF39] hover:bg-[#B4FF39]/20 bg-[#B4FF39]/10 border border-[#B4FF39]/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProject(project)}
+                            className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
                       </div>
                     ))
                   ) : (

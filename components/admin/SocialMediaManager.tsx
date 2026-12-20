@@ -20,7 +20,8 @@ import {
   ADMIN_INPUT_CLASS,
   VisibilityBadge,
 } from '@/components/admin/AdminUI'
-import { Calendar, ExternalLink, Info, Plus, Upload } from 'lucide-react'
+import { Calendar, ExternalLink, Info, Plus } from 'lucide-react'
+import { SingleImageField } from '@/components/admin/ImageUploadField'
 
 interface SocialMediaManagerProps {
   accounts: SocialAccountEntry[]
@@ -48,7 +49,6 @@ export default function SocialMediaManager({
   const [accountPrivateNotes, setAccountPrivateNotes] = useState('')
   const [isPublic, setIsPublic] = useState(false)
   const [showMetricsPublicly, setShowMetricsPublicly] = useState(false)
-  const [uploadingImage, setUploadingImage] = useState(false)
   const [savingAccount, setSavingAccount] = useState(false)
 
   // Post / Calendar Form
@@ -105,22 +105,6 @@ export default function SocialMediaManager({
     setShowMetricsPublicly(acc.showMetricsPublicly)
   }
 
-  const handleUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploadingImage(true)
-    try {
-      const { url, storagePath } = await fileStorage.uploadPublicImage('social-accounts', file)
-      setProfileImage(url)
-      setImageStoragePath(storagePath)
-      onStatus('success', 'Profile image uploaded.')
-    } catch (error) {
-      onStatus('error', error instanceof Error ? error.message : 'Image upload failed.')
-    } finally {
-      setUploadingImage(false)
-    }
-  }
-
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!accountName.trim()) {
@@ -130,13 +114,15 @@ export default function SocialMediaManager({
     setSavingAccount(true)
     try {
       const id = editingAccountId ?? `soc_acc_${Date.now()}`
+      const cleanImage = profileImage.trim()
+      const cleanStoragePath = imageStoragePath.trim()
       const entry: SocialAccountEntry = {
         id,
         platform,
         accountName: accountName.trim(),
         profileUrl: profileUrl.trim(),
-        profileImage: profileImage.trim() || undefined,
-        imageStoragePath: imageStoragePath.trim() || undefined,
+        ...(cleanImage ? { profileImage: cleanImage } : {}),
+        ...(cleanStoragePath ? { imageStoragePath: cleanStoragePath } : {}),
         description: accountDescription.trim(),
         followersCount: Math.max(0, Number(followersCount) || 0),
         engagementSummary: engagementSummary.trim(),
@@ -394,30 +380,20 @@ export default function SocialMediaManager({
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-white mb-1.5">
-                  Profile Image
-                </label>
-                <div className="flex items-center gap-2">
-                  <label className={`${ADMIN_BTN_SECONDARY} cursor-pointer`}>
-                    <Upload className="w-4 h-4" />
-                    {uploadingImage ? 'Uploading...' : 'Upload Avatar'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleUploadAvatar}
-                      className="hidden"
-                      disabled={uploadingImage}
-                    />
-                  </label>
-                  {profileImage && (
-                    <img
-                      src={profileImage}
-                      alt="Profile preview"
-                      className="w-10 h-10 rounded-full object-cover border border-white/10"
-                    />
-                  )}
-                </div>
+              <div className="md:col-span-3">
+                <SingleImageField
+                  label="Profile Image URL or Local Upload"
+                  folder="social-accounts"
+                  value={profileImage}
+                  storagePath={imageStoragePath || undefined}
+                  placeholder="https://... or /avatar.png"
+                  previewShape="circle"
+                  disabled={savingAccount}
+                  onChange={({ url, storagePath }) => {
+                    setProfileImage(url)
+                    setImageStoragePath(storagePath || '')
+                  }}
+                />
               </div>
             </div>
 

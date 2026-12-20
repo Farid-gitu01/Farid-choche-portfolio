@@ -3,6 +3,7 @@ export interface ProfileData {
   title?: string
   summary?: string
   profileImage?: string
+  profileImageStoragePath?: string
   aboutTitle?: string
   aboutSubtitle?: string
   bioParagraph1?: string
@@ -27,16 +28,86 @@ export interface SkillItem {
   role?: string
 }
 
+export interface ProjectImageItem {
+  id: string
+  url: string
+  storagePath?: string
+  source: 'upload' | 'url'
+  fileName?: string
+  order: number
+}
+
 export interface ProjectItem {
   id: string
   title: string
   description: string
   image?: string
+  images?: ProjectImageItem[]
   technologies: string[]
   link?: string
   github?: string
   featured?: boolean
   role?: string
+}
+
+export function parseProjectImages(rawImages: unknown, fallbackImage?: unknown): ProjectImageItem[] {
+  const parsed: ProjectImageItem[] = []
+  if (Array.isArray(rawImages)) {
+    rawImages.forEach((item, idx) => {
+      if (typeof item === 'string' && item.trim()) {
+        parsed.push({
+          id: `img_${idx}`,
+          url: item.trim(),
+          source: 'url',
+          order: idx,
+        })
+      } else if (item && typeof item === 'object') {
+        const rec = item as Record<string, unknown>
+        if (typeof rec.url === 'string' && rec.url.trim()) {
+          const entry: ProjectImageItem = {
+            id: typeof rec.id === 'string' && rec.id ? rec.id : `img_${idx}`,
+            url: rec.url.trim(),
+            source: rec.source === 'upload' ? 'upload' : 'url',
+            order: typeof rec.order === 'number' ? rec.order : idx,
+          }
+          if (typeof rec.storagePath === 'string' && rec.storagePath) entry.storagePath = rec.storagePath
+          if (typeof rec.fileName === 'string' && rec.fileName) entry.fileName = rec.fileName
+          parsed.push(entry)
+        }
+      }
+    })
+  } else if (rawImages && typeof rawImages === 'object') {
+    Object.entries(rawImages as Record<string, unknown>).forEach(([key, item], idx) => {
+      if (!item || typeof item !== 'object') return
+      const rec = item as Record<string, unknown>
+      if (typeof rec.url === 'string' && rec.url.trim()) {
+        const entry: ProjectImageItem = {
+          id: key,
+          url: rec.url.trim(),
+          source: rec.source === 'upload' ? 'upload' : 'url',
+          order: typeof rec.order === 'number' ? rec.order : idx,
+        }
+        if (typeof rec.storagePath === 'string' && rec.storagePath) entry.storagePath = rec.storagePath
+        if (typeof rec.fileName === 'string' && rec.fileName) entry.fileName = rec.fileName
+        parsed.push(entry)
+      }
+    })
+  }
+
+  const sorted = parsed.sort((a, b) => a.order - b.order)
+  if (sorted.length > 0) return sorted
+
+  if (typeof fallbackImage === 'string' && fallbackImage.trim()) {
+    return [
+      {
+        id: 'img_legacy_0',
+        url: fallbackImage.trim(),
+        source: 'url',
+        order: 0,
+      },
+    ]
+  }
+  return []
 }
 
 export interface ExperienceItem {
@@ -200,11 +271,16 @@ export function parseProjectsCollection(raw: unknown, roleFilter?: string): Proj
     const record = value as Record<string, unknown>
 
     if (typeof record.title === 'string') {
+      const images = parseProjectImages(record.images, record.image)
       flat.push({
         id: key,
         title: record.title,
         description: typeof record.description === 'string' ? record.description : '',
-        image: typeof record.image === 'string' ? record.image : undefined,
+        image:
+          typeof record.image === 'string' && record.image.trim()
+            ? record.image.trim()
+            : images[0]?.url,
+        ...(images.length > 0 ? { images } : {}),
         technologies: normalizeTechnologies(record.technologies),
         link: typeof record.link === 'string' ? record.link : undefined,
         github: typeof record.github === 'string' ? record.github : undefined,
@@ -216,11 +292,16 @@ export function parseProjectsCollection(raw: unknown, roleFilter?: string): Proj
         if (!nestedVal || typeof nestedVal !== 'object') continue
         const item = nestedVal as Record<string, unknown>
         if (typeof item.title !== 'string') continue
+        const images = parseProjectImages(item.images, item.image)
         const entry: ProjectItem = {
           id: `${key}_${nestedId}`,
           title: item.title,
           description: typeof item.description === 'string' ? item.description : '',
-          image: typeof item.image === 'string' ? item.image : undefined,
+          image:
+            typeof item.image === 'string' && item.image.trim()
+              ? item.image.trim()
+              : images[0]?.url,
+          ...(images.length > 0 ? { images } : {}),
           technologies: normalizeTechnologies(item.technologies),
           link: typeof item.link === 'string' ? item.link : undefined,
           github: typeof item.github === 'string' ? item.github : undefined,

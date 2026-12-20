@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import { db } from '@/lib/firebase-db'
 import { fileStorage } from '@/lib/firebase-storage'
+import { parseProjectImages, type ProjectImageItem } from '@/lib/portfolio-data'
 import {
   WORKING_PROJECT_CATEGORIES,
   WORKING_PROJECT_STATUSES,
@@ -11,6 +12,7 @@ import {
   type WorkingProjectItem,
   type WorkingProjectStatus,
 } from '@/lib/growth-data'
+import { MultiImageManager } from '@/components/admin/ImageUploadField'
 import {
   ADMIN_BTN_DANGER,
   ADMIN_BTN_PRIMARY,
@@ -26,6 +28,7 @@ interface WorkingProjectFormState {
   description: string
   imageUrl: string
   imageStoragePath: string
+  images: ProjectImageItem[]
   technologies: string
   githubUrl: string
   liveUrl: string
@@ -41,6 +44,7 @@ const EMPTY_FORM: WorkingProjectFormState = {
   description: '',
   imageUrl: '',
   imageStoragePath: '',
+  images: [],
   technologies: '',
   githubUrl: '',
   liveUrl: '',
@@ -48,6 +52,20 @@ const EMPTY_FORM: WorkingProjectFormState = {
   featured: false,
   isPublic: true,
   order: 0,
+}
+
+function sanitizeWorkingProjectImages(items: ProjectImageItem[]): ProjectImageItem[] {
+  return items.map((item, idx) => {
+    const clean: ProjectImageItem = {
+      id: item.id,
+      url: item.url,
+      source: item.source,
+      order: idx,
+    }
+    if (item.storagePath) clean.storagePath = item.storagePath
+    if (item.fileName) clean.fileName = item.fileName
+    return clean
+  })
 }
 
 export default function WorkingProjectsManager({
@@ -59,7 +77,6 @@ export default function WorkingProjectsManager({
 }) {
   const [form, setForm] = useState<WorkingProjectFormState>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [uploadingImage, setUploadingImage] = useState(false)
   const [saving, setSaving] = useState(false)
   const [activeCatFilter, setActiveCatFilter] = useState<'all' | WorkingProjectCategory>('all')
 
@@ -73,21 +90,6 @@ export default function WorkingProjectsManager({
     setEditingId(null)
   }
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploadingImage(true)
-    try {
-      const { url, storagePath } = await fileStorage.uploadPublicImage('working-projects', file)
-      setForm((prev) => ({ ...prev, imageUrl: url, imageStoragePath: storagePath }))
-      onStatus('success', 'Thumbnail uploaded to Firebase Storage.')
-    } catch (err) {
-      onStatus('error', err instanceof Error ? err.message : 'Image upload failed.')
-    } finally {
-      setUploadingImage(false)
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.title.trim()) {
@@ -98,14 +100,18 @@ export default function WorkingProjectsManager({
     const now = new Date().toISOString()
     const id = editingId || Date.now().toString()
     const existing = editingId ? items.find((i) => i.id === editingId) : undefined
+    const cleanImages = sanitizeWorkingProjectImages(form.images)
+    const primaryUrl = cleanImages[0]?.url || form.imageUrl.trim()
+    const primaryStoragePath = cleanImages[0]?.storagePath || form.imageStoragePath
 
     const record: WorkingProjectItem = {
       id,
       category: form.category,
       title: form.title.trim(),
       description: form.description.trim(),
-      ...(form.imageUrl.trim() ? { imageUrl: form.imageUrl.trim() } : {}),
-      ...(form.imageStoragePath ? { imageStoragePath: form.imageStoragePath } : {}),
+      ...(primaryUrl ? { imageUrl: primaryUrl } : {}),
+      ...(primaryStoragePath ? { imageStoragePath: primaryStoragePath } : {}),
+      ...(cleanImages.length > 0 ? { images: cleanImages } : {}),
       technologies: form.technologies
         .split(',')
         .map((t) => t.trim())
@@ -137,12 +143,18 @@ export default function WorkingProjectsManager({
 
   const handleEdit = (item: WorkingProjectItem) => {
     setEditingId(item.id)
+    const parsedImages = parseProjectImages(item.images, item.imageUrl).map((img, idx) =>
+      idx === 0 && !img.storagePath && item.imageStoragePath
+        ? { ...img, storagePath: item.imageStoragePath, source: 'upload' as const }
+        : img
+    )
     setForm({
       category: item.category,
       title: item.title,
       description: item.description,
-      imageUrl: item.imageUrl || '',
-      imageStoragePath: item.imageStoragePath || '',
+      imageUrl: item.imageUrl || parsedImages[0]?.url || '',
+      imageStoragePath: item.imageStoragePath || parsedImages[0]?.storagePath || '',
+      images: parsedImages,
       technologies: item.technologies.join(', '),
       githubUrl: item.githubUrl || '',
       liveUrl: item.liveUrl || '',
@@ -174,8 +186,13 @@ export default function WorkingProjectsManager({
     try {
       await db.set(`adminData/workingProjects/${item.id}`, null)
       await db.set(`workingProjects/${item.id}`, null)
-      if (item.imageStoragePath) {
-        await fileStorage.delete(item.imageStoragePath).catch(() => undefined)
+      const paths = new Set<string>()
+      if (item.imageStoragePath) paths.add(item.imageStoragePath)
+      for (const img of parseProjectImages(item.images, item.imageUrl)) {
+        if (img.storagePath) paths.add(img.storagePath)
+      }
+      for (const path of paths) {
+        await fileStorage.delete(path).catch(() => undefined)
       }
       if (editingId === item.id) resetForm()
       onStatus('success', 'Working project deleted.')
@@ -266,34 +283,22 @@ export default function WorkingProjectsManager({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="wp-image-url" className="block text-xs font-semibold text-white mb-1.5">
-              Thumbnail URL / Path
-            </label>
-            <input
-              id="wp-image-url"
-              type="text"
-              value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-              placeholder="/car-selling-platform.png or https://..."
-              className={ADMIN_INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label htmlFor="wp-image-file" className="block text-xs font-semibold text-white mb-1.5">
-              Or Upload Screenshot (Max 5 MB)
-            </label>
-            <input
-              id="wp-image-file"
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              disabled={uploadingImage}
-              className="w-full text-xs text-[#9CA3AF] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/10 file:text-xs file:font-semibold file:bg-[#F1EDFF] file:text-[#B4FF39] cursor-pointer"
-            />
-          </div>
-        </div>
+        <MultiImageManager
+          label="Project Screenshots & Thumbnail Images"
+          folder="working-projects"
+          images={form.images}
+          disabled={saving}
+          urlPlaceholder="/car-selling-platform.png or https://..."
+          onStatus={onStatus}
+          onChange={(nextImages) =>
+            setForm((prev) => ({
+              ...prev,
+              images: nextImages,
+              imageUrl: nextImages[0]?.url || '',
+              imageStoragePath: nextImages[0]?.storagePath || '',
+            }))
+          }
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="sm:col-span-2">
@@ -372,7 +377,7 @@ export default function WorkingProjectsManager({
           </label>
         </div>
 
-        <button type="submit" disabled={saving || uploadingImage} className={ADMIN_BTN_PRIMARY}>
+        <button type="submit" disabled={saving} className={ADMIN_BTN_PRIMARY}>
           {saving ? 'Saving...' : editingId ? 'Update Project' : 'Save Project'}
         </button>
       </form>

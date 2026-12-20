@@ -1,4 +1,4 @@
-import { normalizeTechnologies } from '@/lib/portfolio-data'
+import { normalizeTechnologies, parseProjectImages, type ProjectImageItem } from '@/lib/portfolio-data'
 
 // ==========================================
 // 1. MY PROGRESS
@@ -74,6 +74,7 @@ export interface WorkingProjectItem {
   description: string
   imageUrl?: string
   imageStoragePath?: string
+  images?: ProjectImageItem[]
   technologies: string[]
   githubUrl?: string
   liveUrl?: string
@@ -85,12 +86,28 @@ export interface WorkingProjectItem {
   updatedAt: string
 }
 
-export type PublicWorkingProjectItem = Omit<WorkingProjectItem, 'isPublic' | 'imageStoragePath'>
+export type PublicWorkingProjectImage = Omit<ProjectImageItem, 'storagePath'>
+
+export type PublicWorkingProjectItem = Omit<
+  WorkingProjectItem,
+  'isPublic' | 'imageStoragePath' | 'images'
+> & {
+  images?: PublicWorkingProjectImage[]
+}
 
 export function toPublicWorkingProject(item: WorkingProjectItem): PublicWorkingProjectItem {
-  const { isPublic: _p, imageStoragePath: _s, ...rest } = item
+  const { isPublic: _p, imageStoragePath: _s, images, ...rest } = item
   void _p
   void _s
+  if (images && images.length > 0) {
+    return {
+      ...rest,
+      images: images.map(({ storagePath: _sp, ...imgRest }) => {
+        void _sp
+        return imgRest
+      }),
+    }
+  }
   return rest
 }
 
@@ -457,16 +474,20 @@ export function parseWorkingProjectsList(raw: unknown): WorkingProjectItem[] {
   return parseRecordMap<WorkingProjectItem>(raw, (id, v) => {
     if (typeof v.title !== 'string') return null
     const cat = v.category === 'landing_page' ? 'landing_page' : 'product_service'
+    const images = parseProjectImages(v.images, v.imageUrl)
+    const primaryUrl =
+      typeof v.imageUrl === 'string' && v.imageUrl ? v.imageUrl : images[0]?.url
     return {
       id,
       category: cat,
       title: v.title,
       description: String(v.description || ''),
-      imageUrl: typeof v.imageUrl === 'string' && v.imageUrl ? v.imageUrl : undefined,
+      imageUrl: primaryUrl,
       imageStoragePath:
         typeof v.imageStoragePath === 'string' && v.imageStoragePath
           ? v.imageStoragePath
-          : undefined,
+          : images[0]?.storagePath,
+      ...(images.length > 0 ? { images } : {}),
       technologies: normalizeTechnologies(v.technologies),
       githubUrl: typeof v.githubUrl === 'string' && v.githubUrl ? v.githubUrl : undefined,
       liveUrl: typeof v.liveUrl === 'string' && v.liveUrl ? v.liveUrl : undefined,

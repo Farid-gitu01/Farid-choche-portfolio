@@ -6,6 +6,7 @@ import { useLearnerAuth } from '@/components/LearnerAuthProvider'
 import { authService } from '@/lib/firebase-auth'
 import { db } from '@/lib/firebase-db'
 import {
+  buildSafeAppendPatchForPath,
   computeDailyTargetStats,
   computeLearnerPathStats,
   DEFAULT_LEARNER_PROFILE,
@@ -36,6 +37,7 @@ import {
   type LearnerTechnology,
   type LearnerTopic,
   type LearnerNote,
+  type ValidatedSyllabusPreview,
 } from '@/lib/learner-data'
 import { LearnerSidebar, type LearnerTab } from '@/components/learner/LearnerSidebar'
 import { OverviewSection } from '@/components/learner/OverviewSection'
@@ -301,6 +303,32 @@ export default function LearnerDashboardPage() {
     if (!user) return
     await db.set(`learnerData/${user.uid}/paths/${entry.id}`, entry)
     setSelectedPathId(entry.id)
+  }
+
+  const handleAppendSyllabus = async (preview: ValidatedSyllabusPreview) => {
+    if (!user) return
+    const rawExisting = await db.read<unknown>(
+      `learnerData/${user.uid}/paths/${preview.targetPathId}`
+    )
+    const parsedLive = rawExisting
+      ? parseLearnerPaths({ [preview.targetPathId]: rawExisting })[0]
+      : paths.find((p) => p.id === preview.targetPathId)
+    if (!parsedLive) {
+      throw new Error(`Target learning path "${preview.targetPathId}" no longer exists.`)
+    }
+
+    const { patch, appendedModulesCount, appendedTopicsCount, appendedAssignmentsCount } =
+      buildSafeAppendPatchForPath(parsedLive, preview)
+
+    await db.update(`learnerData/${user.uid}/paths/${parsedLive.id}`, patch)
+    setSelectedPathId(parsedLive.id)
+    await recordHistory({
+      kind: 'topic',
+      action: 'Appended Syllabus Modules',
+      title: `${parsedLive.title}: +${appendedModulesCount} modules`,
+      detail: `Appended ${appendedTopicsCount} topics and ${appendedAssignmentsCount} assignments without altering existing progress.`,
+      track: parsedLive.track || parsedLive.technology,
+    })
   }
 
   const handleDeletePath = async (p: LearnerPath) => {
@@ -1135,6 +1163,7 @@ export default function LearnerDashboardPage() {
             <MernTrackSection
               paths={paths}
               onSavePath={handleSavePath}
+              onAppendPath={handleAppendSyllabus}
               onToggleTopic={handleToggleTopic}
               onToggleImportedAssignment={handleToggleImportedAssignment}
               onToggleReinforcementTask={handleToggleReinforcementTask}
@@ -1154,6 +1183,7 @@ export default function LearnerDashboardPage() {
             <DsaTrackSection
               paths={paths}
               onSavePath={handleSavePath}
+              onAppendPath={handleAppendSyllabus}
               onOpenModuleTopics={(pathId, modId) => {
                 setSelectedPathId(pathId)
                 setSelectedModId(modId)

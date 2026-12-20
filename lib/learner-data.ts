@@ -120,6 +120,7 @@ export interface LearnerPath {
   duration?: string
   dateRange?: string
   importChecksum?: string
+  importedChecksums?: string[]
   status: 'Not Started' | 'In Progress' | 'Completed'
   modules: Record<string, LearnerModule>
   assignments?: Record<string, LearnerPathAssignment>
@@ -715,6 +716,15 @@ export function parseLearnerPaths(raw: unknown): LearnerPath[] {
     if (typeof val.duration === 'string' && val.duration) pathObj.duration = val.duration
     if (typeof val.dateRange === 'string' && val.dateRange) pathObj.dateRange = val.dateRange
     if (typeof val.importChecksum === 'string' && val.importChecksum) pathObj.importChecksum = val.importChecksum
+    if (Array.isArray(val.importedChecksums)) {
+      const list = val.importedChecksums.filter((c): c is string => typeof c === 'string' && Boolean(c))
+      if (list.length > 0) pathObj.importedChecksums = list
+    } else if (val.importedChecksums && typeof val.importedChecksums === 'object') {
+      const list = Object.values(val.importedChecksums as Record<string, unknown>).filter(
+        (c): c is string => typeof c === 'string' && Boolean(c)
+      )
+      if (list.length > 0) pathObj.importedChecksums = list
+    }
     if (topAssignments) pathObj.assignments = topAssignments
     if (reinforcementBuffer) pathObj.reinforcementBuffer = reinforcementBuffer
     return pathObj
@@ -1035,7 +1045,25 @@ export interface ImportedReinforcementBuffer {
   }[]
 }
 
+export type SyllabusImportMode = 'create' | 'append'
+
+export interface ExistingTrackSnapshot {
+  pathId: string
+  pathTitle: string
+  existingModuleCount: number
+  existingTopicCount: number
+  completedTopics: number
+  completedAssignments: number
+  totalAssignments: number
+  completedReinforcementTasks: number
+  totalReinforcementTasks: number
+  progressPct: number
+}
+
 export interface ValidatedSyllabusPreview {
+  mode: SyllabusImportMode
+  targetPathId: string
+  existingSnapshot?: ExistingTrackSnapshot
   track: string
   title: string
   technology: string
@@ -1044,14 +1072,25 @@ export interface ValidatedSyllabusPreview {
   duration?: string
   dateRange?: string
   checksum: string
+  isExactChecksumAlreadyImported: boolean
   moduleCount: number
   sectionCount: number
   topicCount: number
   assignmentCount: number
   reinforcementTaskCount: number
+  newModuleCount: number
+  newSectionCount: number
+  newTopicCount: number
+  newAssignmentCount: number
+  newReinforcementTaskCount: number
   modules: ImportedSyllabusModule[]
+  skippedDuplicateModules: ImportedSyllabusModule[]
+  duplicateModuleIds: string[]
+  duplicateTopicIds: string[]
+  duplicateAssignmentIds: string[]
   topLevelAssignments: ImportedSyllabusAssignment[]
   reinforcementBuffer?: ImportedReinforcementBuffer
+  hasNewItemsToAppend: boolean
 }
 
 const INVALID_RTDB_KEY_RE = /[.$#[\]/]/
@@ -1469,43 +1508,349 @@ export function parseAndValidateSyllabusJson(
   )
 
   const existingPaths = options.existingPaths || []
-  const duplicateChecksum = existingPaths.find((p) => p.importChecksum === checksum)
-  if (duplicateChecksum) {
+  const duplicateOtherTrack = existingPaths.find(
+    (p) =>
+      inferTrackKind(p) !== options.trackKind &&
+      (p.importChecksum === checksum || (p.importedChecksums || []).includes(checksum))
+  )
+  if (duplicateOtherTrack) {
     throw new Error(
-      `Duplicate import blocked: this exact syllabus JSON is already imported under "${duplicateChecksum.title}" (${duplicateChecksum.id}).`
+      `Duplicate import blocked: this exact syllabus JSON is already imported under "${duplicateOtherTrack.title}" (${duplicateOtherTrack.id}).`
     )
   }
 
   const existingSameTrack = existingPaths.find((p) => inferTrackKind(p) === options.trackKind)
-  if (existingSameTrack && computeLearnerPathStats(existingSameTrack).totalTopics > 0) {
-    throw new Error(
-      `${options.trackKind.toUpperCase()} syllabus "${existingSameTrack.title}" already has imported learning topics. Delete the existing ${options.trackKind.toUpperCase()} path first to prevent duplicate imports or overwriting completion progress.`
-    )
+  const existingStats = existingSameTrack ? computeLearnerPathStats(existingSameTrack) : null
+  const isAppendMode = Boolean(existingSameTrack && existingStats && existingStats.totalTopics > 0)
+  const targetPathId =
+    existingSameTrack?.id || (options.trackKind === 'mern' ? 'lp_mern_fullstack' : 'lp_dsa_cpp_90d')
+
+  if (!isAppendMode) {
+    const duplicateSameTrackChecksum =
+      existingSameTrack &&
+      (existingSameTrack.importChecksum === checksum ||
+        (existingSameTrack.importedChecksums || []).includes(checksum))
+    if (duplicateSameTrackChecksum) {
+      throw new Error(
+        `Duplicate import blocked: this exact syllabus JSON is already imported under "${existingSameTrack.title}" (${existingSameTrack.id}).`
+      )
+    }
+
+    return {
+      mode: 'create',
+      targetPathId,
+      track,
+      title,
+      technology,
+      description,
+      difficulty,
+      duration,
+      dateRange,
+      checksum,
+      isExactChecksumAlreadyImported: false,
+      moduleCount: validatedModules.length,
+      sectionCount,
+      topicCount,
+      assignmentCount,
+      reinforcementTaskCount,
+      newModuleCount: validatedModules.length,
+      newSectionCount: sectionCount,
+      newTopicCount: topicCount,
+      newAssignmentCount: assignmentCount,
+      newReinforcementTaskCount: reinforcementTaskCount,
+      modules: validatedModules,
+      skippedDuplicateModules: [],
+      duplicateModuleIds: [],
+      duplicateTopicIds: [],
+      duplicateAssignmentIds: [],
+      topLevelAssignments,
+      reinforcementBuffer,
+      hasNewItemsToAppend: true,
+    }
   }
 
+  // SAFE APPEND MODE for existing track with topics & progress
+  const basePath = existingSameTrack!
+  const knownChecksums = new Set<string>(
+    [basePath.importChecksum, ...(basePath.importedChecksums || [])].filter(
+      (c): c is string => Boolean(c)
+    )
+  )
+  const isExactChecksumAlreadyImported = knownChecksums.has(checksum)
+
+  const existingModIds = new Set<string>()
+  const existingTopicIds = new Set<string>()
+  let existingModAssignmentsTotal = 0
+  let existingModAssignmentsDone = 0
+
+  for (const mod of Object.values(basePath.modules || {})) {
+    existingModIds.add(mod.id)
+    if (mod.moduleId) existingModIds.add(mod.moduleId)
+    for (const [tKey, tVal] of Object.entries(mod.topics || {})) {
+      existingTopicIds.add(tKey)
+      if (tVal.id) existingTopicIds.add(tVal.id)
+    }
+    for (const asg of Object.values(mod.assignments || {})) {
+      existingModAssignmentsTotal += 1
+      if (asg.completed) existingModAssignmentsDone += 1
+    }
+  }
+
+  const existingTopAssignments = Object.values(basePath.assignments || {})
+  const existingTopAssignmentIds = new Set<string>(Object.keys(basePath.assignments || {}))
+  const existingTopAssignmentFingerprints = new Set<string>(
+    existingTopAssignments.map(
+      (a) =>
+        `${(a.moduleId || '').toLowerCase()}::${(a.sectionId || '').toLowerCase()}::${a.title.toLowerCase()}::${a.dayNumber ?? ''}`
+    )
+  )
+
+  const existingRbTasks = Object.values(basePath.reinforcementBuffer?.tasks || {})
+  const existingRbTaskIds = new Set<string>(Object.keys(basePath.reinforcementBuffer?.tasks || {}))
+  const existingRbTaskFingerprints = new Set<string>(
+    existingRbTasks.map((t) => `${t.title.toLowerCase()}::${t.dayNumber ?? ''}`)
+  )
+
+  const existingSnapshot: ExistingTrackSnapshot = {
+    pathId: basePath.id,
+    pathTitle: basePath.title,
+    existingModuleCount: existingStats!.totalModules,
+    existingTopicCount: existingStats!.totalTopics,
+    completedTopics: existingStats!.completedTopics,
+    completedAssignments:
+      existingModAssignmentsDone + existingTopAssignments.filter((a) => a.completed).length,
+    totalAssignments: existingModAssignmentsTotal + existingTopAssignments.length,
+    completedReinforcementTasks: existingRbTasks.filter((t) => t.completed).length,
+    totalReinforcementTasks: existingRbTasks.length,
+    progressPct: existingStats!.progressPct,
+  }
+
+  const duplicateModuleIds: string[] = []
+  const duplicateTopicIds: string[] = []
+  const duplicateAssignmentIds: string[] = []
+  const skippedDuplicateModules: ImportedSyllabusModule[] = []
+  const appendModules: ImportedSyllabusModule[] = []
+  const seenIncomingTopicIds = new Set<string>()
+
+  let newSectionCount = 0
+  let newTopicCount = 0
+  let newAssignmentCount = 0
+
+  for (let mIdx = 0; mIdx < validatedModules.length; mIdx += 1) {
+    const m = validatedModules[mIdx]
+    const modKey = m.moduleId || `mod_${mIdx + 1}`
+
+    if (existingModIds.has(modKey)) {
+      duplicateModuleIds.push(modKey)
+      skippedDuplicateModules.push(m)
+      // Record topic IDs from duplicate module that already exist
+      let seq = 0
+      for (const sec of m.sections || []) {
+        for (const t of sec.topics) {
+          seq += 1
+          const tid = t.id || `${modKey}__${sec.sectionId}__t_${seq}`
+          if (existingTopicIds.has(tid)) duplicateTopicIds.push(tid)
+        }
+      }
+      for (const t of m.topics || []) {
+        seq += 1
+        const tid = t.id || `${modKey}__t_${seq}`
+        if (existingTopicIds.has(tid)) duplicateTopicIds.push(tid)
+      }
+      continue
+    }
+
+    // New module: reject any topic IDs that already exist anywhere in basePath or earlier in batch
+    let topicSeq = 0
+    const filterTopic = (
+      t: ImportedSyllabusTopic,
+      sectionId?: string
+    ): ImportedSyllabusTopic | null => {
+      topicSeq += 1
+      const resolvedId =
+        t.id || (sectionId ? `${modKey}__${sectionId}__t_${topicSeq}` : `${modKey}__t_${topicSeq}`)
+      if (existingTopicIds.has(resolvedId) || seenIncomingTopicIds.has(resolvedId)) {
+        duplicateTopicIds.push(resolvedId)
+        return null
+      }
+      seenIncomingTopicIds.add(resolvedId)
+      return { ...t, id: resolvedId }
+    }
+
+    const keptSections: ImportedSyllabusSection[] = []
+    for (const sec of m.sections || []) {
+      const keptSecTopics = sec.topics
+        .map((t) => filterTopic(t, sec.sectionId))
+        .filter((t): t is ImportedSyllabusTopic => Boolean(t))
+      if (keptSecTopics.length > 0) {
+        keptSections.push({ ...sec, topics: keptSecTopics })
+        newSectionCount += 1
+        newTopicCount += keptSecTopics.length
+      }
+    }
+
+    const keptModTopics = (m.topics || [])
+      .map((t) => filterTopic(t))
+      .filter((t): t is ImportedSyllabusTopic => Boolean(t))
+    newTopicCount += keptModTopics.length
+
+    const keptModAssignments = (m.assignments || []).map((a, aIdx) => ({
+      ...a,
+      id: a.id || `${modKey}_asg_${aIdx + 1}`,
+    }))
+
+    const originalModTopicCount =
+      (m.sections || []).reduce((acc, s) => acc + s.topics.length, 0) + (m.topics || []).length
+    const keptTotalModTopics =
+      keptSections.reduce((acc, s) => acc + s.topics.length, 0) + keptModTopics.length
+
+    // If a module had topics originally and ALL of them were rejected as duplicate IDs (with 0 assignments), do not append an empty module shell
+    if (originalModTopicCount > 0 && keptTotalModTopics === 0 && keptModAssignments.length === 0) {
+      duplicateModuleIds.push(modKey)
+      skippedDuplicateModules.push(m)
+      continue
+    }
+
+    newAssignmentCount += keptModAssignments.length
+    const modCopy: ImportedSyllabusModule = {
+      ...m,
+      moduleId: modKey,
+      topics: keptModTopics,
+    }
+    if (keptSections.length > 0) {
+      modCopy.sections = keptSections
+    } else {
+      delete modCopy.sections
+    }
+    if (keptModAssignments.length > 0) {
+      modCopy.assignments = keptModAssignments
+    } else {
+      delete modCopy.assignments
+    }
+    appendModules.push(modCopy)
+  }
+
+  const appendTopAssignments: ImportedSyllabusAssignment[] = []
+  for (const a of topLevelAssignments) {
+    const fp = `${(a.moduleId || '').toLowerCase()}::${(a.sectionId || '').toLowerCase()}::${a.title.toLowerCase()}::${a.dayNumber ?? ''}`
+    const deterministicId =
+      a.id ||
+      `asg_${computeDeterministicChecksum(
+        JSON.stringify({
+          moduleId: a.moduleId || '',
+          sectionId: a.sectionId || '',
+          title: a.title,
+          dayNumber: a.dayNumber ?? null,
+        })
+      )}`
+    if (
+      (a.id && existingTopAssignmentIds.has(a.id)) ||
+      existingTopAssignmentIds.has(deterministicId) ||
+      existingTopAssignmentFingerprints.has(fp)
+    ) {
+      duplicateAssignmentIds.push(a.id || a.title)
+      continue
+    }
+    existingTopAssignmentIds.add(deterministicId)
+    existingTopAssignmentFingerprints.add(fp)
+    appendTopAssignments.push({ ...a, id: deterministicId })
+  }
+  newAssignmentCount += appendTopAssignments.length
+
+  let appendReinforcementBuffer: ImportedReinforcementBuffer | undefined
+  if (reinforcementBuffer) {
+    const keptRbTasks = reinforcementBuffer.tasks.filter((task) => {
+      const fp = `${task.title.toLowerCase()}::${task.dayNumber ?? ''}`
+      const deterministicId =
+        task.id ||
+        `rb_${computeDeterministicChecksum(
+          JSON.stringify({ title: task.title, dayNumber: task.dayNumber ?? null })
+        )}`
+      if (
+        (task.id && existingRbTaskIds.has(task.id)) ||
+        existingRbTaskIds.has(deterministicId) ||
+        existingRbTaskFingerprints.has(fp)
+      ) {
+        return false
+      }
+      existingRbTaskIds.add(deterministicId)
+      existingRbTaskFingerprints.add(fp)
+      return true
+    })
+    if (keptRbTasks.length > 0) {
+      appendReinforcementBuffer = {
+        ...reinforcementBuffer,
+        tasks: keptRbTasks.map((t) => ({
+          ...t,
+          id:
+            t.id ||
+            `rb_${computeDeterministicChecksum(
+              JSON.stringify({ title: t.title, dayNumber: t.dayNumber ?? null })
+            )}`,
+        })),
+      }
+    }
+  }
+
+  const newReinforcementTaskCount = appendReinforcementBuffer?.tasks.length ?? 0
+  const hasNewItemsToAppend =
+    !isExactChecksumAlreadyImported &&
+    (appendModules.length > 0 || appendTopAssignments.length > 0 || newReinforcementTaskCount > 0)
+
   return {
+    mode: 'append',
+    targetPathId,
+    existingSnapshot,
     track,
-    title,
-    technology,
-    description,
-    difficulty,
+    title: basePath.title,
+    technology: basePath.technology,
+    description: basePath.description,
+    difficulty: basePath.difficulty,
     duration,
     dateRange,
     checksum,
+    isExactChecksumAlreadyImported,
     moduleCount: validatedModules.length,
     sectionCount,
     topicCount,
     assignmentCount,
     reinforcementTaskCount,
-    modules: validatedModules,
-    topLevelAssignments,
-    reinforcementBuffer,
+    newModuleCount: hasNewItemsToAppend ? appendModules.length : 0,
+    newSectionCount: hasNewItemsToAppend ? newSectionCount : 0,
+    newTopicCount: hasNewItemsToAppend ? newTopicCount : 0,
+    newAssignmentCount: hasNewItemsToAppend ? newAssignmentCount : 0,
+    newReinforcementTaskCount: hasNewItemsToAppend ? newReinforcementTaskCount : 0,
+    modules: hasNewItemsToAppend ? appendModules : [],
+    skippedDuplicateModules,
+    duplicateModuleIds,
+    duplicateTopicIds,
+    duplicateAssignmentIds,
+    topLevelAssignments: hasNewItemsToAppend ? appendTopAssignments : [],
+    reinforcementBuffer: hasNewItemsToAppend ? appendReinforcementBuffer : undefined,
+    hasNewItemsToAppend,
   }
+}
+
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T
+  }
+  if (value && typeof value === 'object') {
+    const clean: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        clean[k] = stripUndefinedDeep(v)
+      }
+    }
+    return clean as T
+  }
+  return value
 }
 
 function buildSafeAssignmentsRecord(
   items: ImportedSyllabusAssignment[],
-  prefix: string
+  prefix: string,
+  startOrder = 1
 ): Record<string, LearnerPathAssignment> {
   const out: Record<string, LearnerPathAssignment> = {}
   const usedIds = new Set<string>()
@@ -1518,7 +1863,7 @@ function buildSafeAssignmentsRecord(
     const item: LearnerPathAssignment = {
       id: asgId,
       title: a.title,
-      order: idx + 1,
+      order: startOrder + idx,
       completed: false,
     }
     if (a.moduleId) item.moduleId = a.moduleId
@@ -1533,6 +1878,118 @@ function buildSafeAssignmentsRecord(
   return out
 }
 
+function buildLearnerModuleFromImported(m: ImportedSyllabusModule, order: number): LearnerModule {
+  const modKey = m.moduleId || `mod_${order}`
+  const topics: Record<string, LearnerTopic> = {}
+  const sections: Record<string, LearnerSection> = {}
+  let topicSeq = 0
+  const usedTopicIds = new Set<string>()
+
+  const appendTopic = (
+    t: ImportedSyllabusTopic,
+    fallbackSubmodule: string,
+    sectionMeta?: { sectionId: string; sectionTitle: string }
+  ): string => {
+    topicSeq += 1
+    let topicId =
+      t.id ||
+      (sectionMeta
+        ? `${modKey}__${sectionMeta.sectionId}__t_${topicSeq}`
+        : `${modKey}__t_${topicSeq}`)
+    if (usedTopicIds.has(topicId)) {
+      topicId = `${topicId}_${topicSeq}`
+    }
+    usedTopicIds.add(topicId)
+
+    const topicObj: LearnerTopic = {
+      id: topicId,
+      submodule: t.submodule?.trim() || fallbackSubmodule,
+      title: t.title.trim(),
+      order: topicSeq,
+      completed: false,
+      notes: t.notes?.trim() || '',
+      tasks: {},
+      resources: [],
+    }
+    if (typeof t.dayNumber === 'number') topicObj.dayNumber = t.dayNumber
+    if (t.type) topicObj.type = t.type
+    if (sectionMeta) {
+      topicObj.sectionId = sectionMeta.sectionId
+      topicObj.sectionTitle = sectionMeta.sectionTitle
+    }
+    topics[topicId] = topicObj
+    return topicId
+  }
+
+  if (Array.isArray(m.sections)) {
+    m.sections.forEach((sec, sIdx) => {
+      const topicIds = sec.topics.map((t) =>
+        appendTopic(t, sec.title, { sectionId: sec.sectionId, sectionTitle: sec.title })
+      )
+      const secObj: LearnerSection = {
+        id: sec.sectionId,
+        sectionId: sec.sectionId,
+        title: sec.title,
+        order: sIdx + 1,
+        topicIds,
+      }
+      if (sec.duration) secObj.duration = sec.duration
+      if (sec.dateRange) secObj.dateRange = sec.dateRange
+      if (sec.dayRange) secObj.dayRange = sec.dayRange
+      sections[sec.sectionId] = secObj
+    })
+  }
+
+  if (Array.isArray(m.topics)) {
+    m.topics.forEach((t) => {
+      appendTopic(t, m.title)
+    })
+  }
+
+  const modObj: LearnerModule = {
+    id: modKey,
+    moduleId: modKey,
+    title: m.title.trim(),
+    description: m.description?.trim() || '',
+    order,
+    topics,
+  }
+  if (m.duration) modObj.duration = m.duration
+  if (m.dateRange) modObj.dateRange = m.dateRange
+  if (m.dayRange) modObj.dayRange = m.dayRange
+  if (Object.keys(sections).length > 0) modObj.sections = sections
+  if (Array.isArray(m.assignments) && m.assignments.length > 0) {
+    modObj.assignments = buildSafeAssignmentsRecord(m.assignments, modKey)
+  }
+  return modObj
+}
+
+function buildReinforcementTasksRecord(
+  items: ImportedReinforcementBuffer['tasks'],
+  startOrder = 1
+): Record<string, LearnerReinforcementItem> {
+  const tasks: Record<string, LearnerReinforcementItem> = {}
+  const usedIds = new Set<string>()
+  items.forEach((item, idx) => {
+    let itemId = item.id || `rb_${startOrder + idx}`
+    if (usedIds.has(itemId)) itemId = `${itemId}_${startOrder + idx}`
+    usedIds.add(itemId)
+    const rbItem: LearnerReinforcementItem = {
+      id: itemId,
+      title: item.title,
+      order: startOrder + idx,
+      completed: false,
+    }
+    if (typeof item.dayNumber === 'number') rbItem.dayNumber = item.dayNumber
+    if (item.dateRange) rbItem.dateRange = item.dateRange
+    if (item.type) rbItem.type = item.type
+    if (item.submodule) rbItem.submodule = item.submodule
+    if (item.description) rbItem.description = item.description
+    tasks[itemId] = rbItem
+  })
+  return tasks
+}
+
 export function buildLearnerPathFromValidatedSyllabus(
   preview: ValidatedSyllabusPreview,
   trackKind: 'mern' | 'dsa'
@@ -1542,89 +1999,8 @@ export function buildLearnerPathFromValidatedSyllabus(
   const modules: Record<string, LearnerModule> = {}
 
   preview.modules.forEach((m, mIdx) => {
-    const modKey = m.moduleId || `mod_${mIdx + 1}`
-    const topics: Record<string, LearnerTopic> = {}
-    const sections: Record<string, LearnerSection> = {}
-    let topicSeq = 0
-    const usedTopicIds = new Set<string>()
-
-    const appendTopic = (
-      t: ImportedSyllabusTopic,
-      fallbackSubmodule: string,
-      sectionMeta?: { sectionId: string; sectionTitle: string }
-    ): string => {
-      topicSeq += 1
-      let topicId =
-        t.id ||
-        (sectionMeta
-          ? `${modKey}__${sectionMeta.sectionId}__t_${topicSeq}`
-          : `${modKey}__t_${topicSeq}`)
-      if (usedTopicIds.has(topicId)) {
-        topicId = `${topicId}_${topicSeq}`
-      }
-      usedTopicIds.add(topicId)
-
-      const topicObj: LearnerTopic = {
-        id: topicId,
-        submodule: t.submodule?.trim() || fallbackSubmodule,
-        title: t.title.trim(),
-        order: topicSeq,
-        completed: false,
-        notes: t.notes?.trim() || '',
-        tasks: {},
-        resources: [],
-      }
-      if (typeof t.dayNumber === 'number') topicObj.dayNumber = t.dayNumber
-      if (t.type) topicObj.type = t.type
-      if (sectionMeta) {
-        topicObj.sectionId = sectionMeta.sectionId
-        topicObj.sectionTitle = sectionMeta.sectionTitle
-      }
-      topics[topicId] = topicObj
-      return topicId
-    }
-
-    if (Array.isArray(m.sections)) {
-      m.sections.forEach((sec, sIdx) => {
-        const topicIds = sec.topics.map((t) =>
-          appendTopic(t, sec.title, { sectionId: sec.sectionId, sectionTitle: sec.title })
-        )
-        const secObj: LearnerSection = {
-          id: sec.sectionId,
-          sectionId: sec.sectionId,
-          title: sec.title,
-          order: sIdx + 1,
-          topicIds,
-        }
-        if (sec.duration) secObj.duration = sec.duration
-        if (sec.dateRange) secObj.dateRange = sec.dateRange
-        if (sec.dayRange) secObj.dayRange = sec.dayRange
-        sections[sec.sectionId] = secObj
-      })
-    }
-
-    if (Array.isArray(m.topics)) {
-      m.topics.forEach((t) => {
-        appendTopic(t, m.title)
-      })
-    }
-
-    const modObj: LearnerModule = {
-      id: modKey,
-      moduleId: modKey,
-      title: m.title.trim(),
-      description: m.description?.trim() || '',
-      order: mIdx + 1,
-      topics,
-    }
-    if (m.duration) modObj.duration = m.duration
-    if (m.dateRange) modObj.dateRange = m.dateRange
-    if (m.dayRange) modObj.dayRange = m.dayRange
-    if (Object.keys(sections).length > 0) modObj.sections = sections
-    if (Array.isArray(m.assignments) && m.assignments.length > 0) {
-      modObj.assignments = buildSafeAssignmentsRecord(m.assignments, modKey)
-    }
-    modules[modKey] = modObj
+    const modObj = buildLearnerModuleFromImported(m, mIdx + 1)
+    modules[modObj.id] = modObj
   })
 
   const pathObj: LearnerPath = {
@@ -1637,6 +2013,7 @@ export function buildLearnerPathFromValidatedSyllabus(
     difficulty: preview.difficulty,
     targetDate: '',
     importChecksum: preview.checksum,
+    importedChecksums: [preview.checksum],
     status: 'Not Started',
     modules,
     createdAt: now,
@@ -1648,28 +2025,9 @@ export function buildLearnerPathFromValidatedSyllabus(
     pathObj.assignments = buildSafeAssignmentsRecord(preview.topLevelAssignments, pathId)
   }
   if (preview.reinforcementBuffer) {
-    const tasks: Record<string, LearnerReinforcementItem> = {}
-    const usedIds = new Set<string>()
-    preview.reinforcementBuffer.tasks.forEach((item, idx) => {
-      let itemId = item.id || `rb_${idx + 1}`
-      if (usedIds.has(itemId)) itemId = `${itemId}_${idx + 1}`
-      usedIds.add(itemId)
-      const rbItem: LearnerReinforcementItem = {
-        id: itemId,
-        title: item.title,
-        order: idx + 1,
-        completed: false,
-      }
-      if (typeof item.dayNumber === 'number') rbItem.dayNumber = item.dayNumber
-      if (item.dateRange) rbItem.dateRange = item.dateRange
-      if (item.type) rbItem.type = item.type
-      if (item.submodule) rbItem.submodule = item.submodule
-      if (item.description) rbItem.description = item.description
-      tasks[itemId] = rbItem
-    })
     const buf: LearnerReinforcementBuffer = {
       title: preview.reinforcementBuffer.title,
-      tasks,
+      tasks: buildReinforcementTasksRecord(preview.reinforcementBuffer.tasks),
     }
     if (preview.reinforcementBuffer.duration) buf.duration = preview.reinforcementBuffer.duration
     if (preview.reinforcementBuffer.dateRange) buf.dateRange = preview.reinforcementBuffer.dateRange
@@ -1678,7 +2036,132 @@ export function buildLearnerPathFromValidatedSyllabus(
     pathObj.reinforcementBuffer = buf
   }
 
-  return pathObj
+  return stripUndefinedDeep(pathObj)
+}
+
+export function buildSafeAppendPatchForPath(
+  existingPath: LearnerPath,
+  preview: ValidatedSyllabusPreview
+): {
+  patch: Record<string, unknown>
+  appendedModulesCount: number
+  appendedTopicsCount: number
+  appendedAssignmentsCount: number
+  appendedReinforcementCount: number
+} {
+  if (!preview.hasNewItemsToAppend) {
+    throw new Error('No new modules, topics, or assignments to append.')
+  }
+
+  const existingModules = existingPath.modules || {}
+  const existingTopicIds = new Set<string>()
+  let maxModuleOrder = 0
+  for (const mod of Object.values(existingModules)) {
+    maxModuleOrder = Math.max(maxModuleOrder, Number(mod.order || 0))
+    for (const [tKey, tVal] of Object.entries(mod.topics || {})) {
+      existingTopicIds.add(tKey)
+      if (tVal.id) existingTopicIds.add(tVal.id)
+    }
+  }
+
+  const existingTopAssignments = existingPath.assignments || {}
+  let maxTopAsgOrder = 0
+  for (const asg of Object.values(existingTopAssignments)) {
+    maxTopAsgOrder = Math.max(maxTopAsgOrder, Number(asg.order || 0))
+  }
+
+  const patch: Record<string, unknown> = {}
+  let appendedModulesCount = 0
+  let appendedTopicsCount = 0
+  let appendedAssignmentsCount = 0
+  let appendedReinforcementCount = 0
+
+  preview.modules.forEach((m, idx) => {
+    const modKey = m.moduleId || `mod_${maxModuleOrder + idx + 1}`
+    if (existingModules[modKey]) {
+      throw new Error(`Safety guard aborted append: module "${modKey}" already exists.`)
+    }
+    const builtMod = buildLearnerModuleFromImported(m, maxModuleOrder + idx + 1)
+    for (const tid of Object.keys(builtMod.topics || {})) {
+      if (existingTopicIds.has(tid)) {
+        throw new Error(`Safety guard aborted append: topic ID "${tid}" already exists.`)
+      }
+      existingTopicIds.add(tid)
+    }
+    appendedModulesCount += 1
+    appendedTopicsCount += Object.keys(builtMod.topics || {}).length
+    appendedAssignmentsCount += Object.keys(builtMod.assignments || {}).length
+    patch[`modules/${builtMod.id}`] = stripUndefinedDeep(builtMod)
+  })
+
+  if (preview.topLevelAssignments.length > 0) {
+    const newAsgRecord = buildSafeAssignmentsRecord(
+      preview.topLevelAssignments,
+      existingPath.id,
+      maxTopAsgOrder + 1
+    )
+    for (const [asgId, asgObj] of Object.entries(newAsgRecord)) {
+      if (existingTopAssignments[asgId]) {
+        throw new Error(`Safety guard aborted append: assignment "${asgId}" already exists.`)
+      }
+      appendedAssignmentsCount += 1
+      patch[`assignments/${asgId}`] = stripUndefinedDeep(asgObj)
+    }
+  }
+
+  if (preview.reinforcementBuffer && preview.reinforcementBuffer.tasks.length > 0) {
+    if (!existingPath.reinforcementBuffer) {
+      const buf: LearnerReinforcementBuffer = {
+        title: preview.reinforcementBuffer.title,
+        tasks: buildReinforcementTasksRecord(preview.reinforcementBuffer.tasks),
+      }
+      if (preview.reinforcementBuffer.duration) buf.duration = preview.reinforcementBuffer.duration
+      if (preview.reinforcementBuffer.dateRange) buf.dateRange = preview.reinforcementBuffer.dateRange
+      if (preview.reinforcementBuffer.dayRange) buf.dayRange = preview.reinforcementBuffer.dayRange
+      if (preview.reinforcementBuffer.description) buf.description = preview.reinforcementBuffer.description
+      appendedReinforcementCount = Object.keys(buf.tasks).length
+      patch.reinforcementBuffer = stripUndefinedDeep(buf)
+    } else {
+      const existingRbTasks = existingPath.reinforcementBuffer.tasks || {}
+      let maxRbOrder = 0
+      for (const t of Object.values(existingRbTasks)) {
+        maxRbOrder = Math.max(maxRbOrder, Number(t.order || 0))
+      }
+      const newTasks = buildReinforcementTasksRecord(
+        preview.reinforcementBuffer.tasks,
+        maxRbOrder + 1
+      )
+      for (const [tid, tObj] of Object.entries(newTasks)) {
+        if (!existingRbTasks[tid]) {
+          appendedReinforcementCount += 1
+          patch[`reinforcementBuffer/tasks/${tid}`] = stripUndefinedDeep(tObj)
+        }
+      }
+    }
+  }
+
+  const nextChecksums = Array.from(
+    new Set(
+      [
+        existingPath.importChecksum,
+        ...(existingPath.importedChecksums || []),
+        preview.checksum,
+      ].filter((c): c is string => Boolean(c))
+    )
+  )
+  patch.importedChecksums = nextChecksums
+  patch.updatedAt = new Date().toISOString()
+  if (existingPath.status === 'Completed' && appendedTopicsCount > 0) {
+    patch.status = 'In Progress'
+  }
+
+  return {
+    patch,
+    appendedModulesCount,
+    appendedTopicsCount,
+    appendedAssignmentsCount,
+    appendedReinforcementCount,
+  }
 }
 
 export function buildLearnerPathFromImportedModules(

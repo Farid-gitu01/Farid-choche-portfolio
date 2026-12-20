@@ -1,7 +1,10 @@
+'use client'
+
+import { useState } from 'react'
 import Image from 'next/image'
-import { ExternalLink, FolderCode } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, FolderCode } from 'lucide-react'
 import { GitHubIcon } from '@/components/SocialIcons'
-import type { ProjectItem } from '@/lib/portfolio-data'
+import { parseProjectImages, type ProjectItem } from '@/lib/portfolio-data'
 
 export default function ProjectCard({
   project,
@@ -10,6 +13,11 @@ export default function ProjectCard({
   project: ProjectItem
   maxTechnologies?: number
 }) {
+  const images = parseProjectImages(project.images, project.image)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const safeIndex = activeIndex < images.length ? activeIndex : 0
+  const currentImage = images[safeIndex]?.url
+
   const techs =
     typeof maxTechnologies === 'number'
       ? project.technologies.slice(0, maxTechnologies)
@@ -18,14 +26,45 @@ export default function ProjectCard({
   return (
     <article className="group rounded-2xl overflow-hidden border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 transition-all hover:-translate-y-0.5 flex flex-col">
       <div className="relative h-52 bg-[#181B25] border-b border-white/10 overflow-hidden">
-        {project.image ? (
-          <Image
-            src={project.image}
-            alt={project.title}
-            fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+        {currentImage ? (
+          <>
+            <Image
+              src={currentImage}
+              alt={
+                images.length > 1
+                  ? `${project.title} screenshot ${safeIndex + 1} of ${images.length}`
+                  : project.title
+              }
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            {images.length > 1 && (
+              <>
+                <span className="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-mono text-white">
+                  {safeIndex + 1} / {images.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveIndex((prev) => (prev - 1 + images.length) % images.length)
+                  }
+                  aria-label={`Previous screenshot for ${project.title}`}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % images.length)}
+                  aria-label={`Next screenshot for ${project.title}`}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
+          </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-editorial-grid">
             <span className="w-11 h-11 rounded-xl bg-[#0A0B0F] border border-white/15 text-[#B4FF39] inline-flex items-center justify-center">

@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Reveal } from '@/components/Reveal'
 import { db } from '@/lib/firebase-db'
+import { parseProjectImages } from '@/lib/portfolio-data'
 import {
   parseWorkingProjectsList,
   type WorkingProjectItem,
 } from '@/lib/growth-data'
 import { GitHubIcon } from '@/components/SocialIcons'
-import { ExternalLink, Pause, Play, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, Pause, Play, Sparkles } from 'lucide-react'
 
 function buildLoopBase(list: WorkingProjectItem[]): WorkingProjectItem[] {
   if (list.length === 0) return []
@@ -24,17 +25,55 @@ function WorkingProjectCard({
   item: WorkingProjectItem
   interactive: boolean
 }) {
+  const images = parseProjectImages(item.images, item.imageUrl)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const safeIndex = activeIndex < images.length ? activeIndex : 0
+  const currentUrl = images[safeIndex]?.url
+
   return (
     <article className="w-[290px] sm:w-[350px] shrink-0 rounded-2xl border border-white/10 bg-[#12141C] overflow-hidden flex flex-col justify-between hover:border-[#B4FF39]/40 transition-colors">
       <div>
-        {item.imageUrl ? (
-          <div className="aspect-[16/9] w-full bg-[#181B25] border-b border-white/10 overflow-hidden">
+        {currentUrl ? (
+          <div className="relative aspect-[16/9] w-full bg-[#181B25] border-b border-white/10 overflow-hidden">
             <img
-              src={item.imageUrl}
-              alt={item.title}
+              src={currentUrl}
+              alt={
+                images.length > 1
+                  ? `${item.title} screenshot ${safeIndex + 1} of ${images.length}`
+                  : item.title
+              }
               loading="lazy"
               className="w-full h-full object-cover"
             />
+            {images.length > 1 && (
+              <>
+                <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-mono text-white">
+                  {safeIndex + 1} / {images.length}
+                </span>
+                {interactive && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveIndex((prev) => (prev - 1 + images.length) % images.length)
+                      }
+                      aria-label={`Previous screenshot for ${item.title}`}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveIndex((prev) => (prev + 1) % images.length)}
+                      aria-label={`Next screenshot for ${item.title}`}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </>
+            )}
           </div>
         ) : (
           <div className="h-24 w-full bg-[#181B25] border-b border-white/10 px-5 flex items-center justify-between">
@@ -58,7 +97,7 @@ function WorkingProjectCard({
             )}
           </div>
 
-          {item.imageUrl && (
+          {currentUrl && (
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#181B25] border border-white/10 text-xs font-medium text-[#D1D5DB]">
               {item.status}
             </span>
