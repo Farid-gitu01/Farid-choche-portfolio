@@ -162,18 +162,24 @@ export default function Skills() {
   }, [filteredSkills, activeFilter])
 
   return (
-    <section id="skills" className="bg-[#0A0B0F] py-20 lg:py-24 border-t border-white/10">
+    <section id="skills" className="bg-[#090909] py-20 lg:py-24 border-t border-white/[0.08]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="space-y-2">
-              <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
-                Technical Capabilities
-              </p>
+              <div className="flex items-center gap-3">
+                <p className="text-xs font-mono uppercase tracking-widest text-[#FFD600]">
+                  Technical Capabilities
+                </p>
+                <span
+                  aria-hidden="true"
+                  className="h-px w-16 bg-gradient-to-r from-[#FFD600]/75 to-transparent"
+                />
+              </div>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                Skills &amp; Technologies
+                Skills &amp; <span className="text-[#FFD600]">Technologies</span>
               </h2>
-              <p className="text-base text-[#9CA3AF] max-w-xl">
+              <p className="text-base text-[#A3A3A3] max-w-xl">
                 Verified skills published from your portfolio Admin CMS.
               </p>
             </div>
@@ -186,10 +192,10 @@ export default function Skills() {
                     type="button"
                     key={option.id}
                     onClick={() => setActiveFilter(option.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B4FF39] ${
+                    className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600] ${
                       isActive
-                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
-                        : 'bg-[#12141C] border border-white/10 text-[#9CA3AF] hover:border-[#B4FF39]/40 hover:text-[#B4FF39]'
+                        ? 'bg-[#FFD600] text-[#090909] shadow-[0_0_18px_rgba(255,214,0,0.28)]'
+                        : 'bg-[#141414] border border-white/10 text-[#A3A3A3] hover:border-[#FFD600]/45 hover:text-[#FFD600]'
                     }`}
                   >
                     {option.label}
@@ -200,7 +206,7 @@ export default function Skills() {
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-sm text-[#9CA3AF]">Loading skills...</div>
+            <div className="py-12 text-center text-sm text-[#A3A3A3]">Loading skills...</div>
           ) : (
             <div
               className={`grid gap-6 ${
@@ -215,19 +221,19 @@ export default function Skills() {
                   return (
                     <div
                       key={group.key}
-                      className="p-6 sm:p-7 rounded-2xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/35 transition-colors space-y-5"
+                      className="p-6 sm:p-7 rounded-2xl border border-white/10 bg-[#121212] yellow-card-interactive space-y-5"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex items-center gap-3.5">
-                          <span className="w-10 h-10 rounded-xl bg-[#B4FF39]/10 text-[#B4FF39] inline-flex items-center justify-center shrink-0">
+                          <span className="w-10 h-10 rounded-xl bg-[#FFD600]/10 border border-[#FFD600]/20 text-[#FFD600] inline-flex items-center justify-center shrink-0">
                             {renderCategoryIcon(group.key)}
                           </span>
                           <div>
                             <h3 className="text-lg font-bold text-white">{group.title}</h3>
-                            <p className="text-xs text-[#9CA3AF]">{group.description}</p>
+                            <p className="text-xs text-[#A3A3A3]">{group.description}</p>
                           </div>
                         </div>
-                        <span className="text-xs font-mono font-semibold text-[#B4FF39] bg-[#B4FF39]/10 px-2.5 py-1 rounded-full shrink-0">
+                        <span className="text-xs font-mono font-semibold text-[#FFD600] bg-[#FFD600]/10 border border-[#FFD600]/25 px-2.5 py-1 rounded-full shrink-0">
                           {group.items.length}
                         </span>
                       </div>
@@ -236,7 +242,7 @@ export default function Skills() {
                         {group.items.map((skill, idx) => (
                           <span
                             key={`${skill}-${idx}`}
-                            className="px-3.5 py-1.5 rounded-lg border border-white/10 bg-[#181B25] text-sm font-medium text-[#F5F7FA]"
+                            className="px-3.5 py-1.5 rounded-xl border border-white/10 bg-[#1B1B1B] text-sm font-medium text-[#F5F5F5] hover:border-[#FFD600]/40 hover:text-[#FFD600] transition-colors"
                           >
                             {skill}
                           </span>
@@ -246,7 +252,7 @@ export default function Skills() {
                   )
                 })
               ) : (
-                <div className="col-span-full p-8 rounded-2xl border border-white/10 bg-[#12141C] text-center text-sm text-[#9CA3AF]">
+                <div className="col-span-full p-8 rounded-2xl border border-white/10 bg-[#121212] text-center text-sm text-[#A3A3A3]">
                   {skills.length === 0
                     ? 'No skills published yet.'
                     : 'No skills found for this category.'}

@@ -266,7 +266,7 @@ export function toPublicSocialProfile(account: SocialAccountEntry): PublicSocial
     platform: account.platform,
     accountName: account.accountName,
     profileUrl: account.profileUrl,
-    profileImage: account.profileImage,
+    ...(account.profileImage ? { profileImage: account.profileImage } : {}),
     description: account.description,
     ...(account.showMetricsPublicly
       ? {

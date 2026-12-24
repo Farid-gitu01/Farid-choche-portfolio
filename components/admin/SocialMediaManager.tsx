@@ -256,13 +256,13 @@ export default function SocialMediaManager({
   return (
     <div className="space-y-6">
       {/* Integration Notice */}
-      <div className="rounded-2xl border border-[#B4FF39]/30 bg-[#B4FF39]/5 p-4 flex items-start gap-3">
-        <Info className="w-5 h-5 text-[#B4FF39] shrink-0 mt-0.5" />
+      <div className="rounded-2xl border border-[#FFD600]/30 bg-[#FFD600]/10 p-4 flex items-start gap-3">
+        <Info className="w-5 h-5 text-[#FFD600] shrink-0 mt-0.5" />
         <div className="text-sm text-[#D1D5DB]">
           <p className="font-semibold text-white">
             Manual Social Media Management Mode (Instagram, Facebook, Pinterest)
           </p>
-          <p className="mt-0.5 text-[#9CA3AF]">
+          <p className="mt-0.5 text-[#A3A3A3]">
             External Meta / Pinterest OAuth credentials are not configured, so accounts, metrics,
             and content calendar schedules are tracked manually here. Only accounts explicitly marked
             Public appear in the portfolio showcase.
@@ -297,7 +297,7 @@ export default function SocialMediaManager({
                 <h2 className="text-lg font-bold text-white">
                   {editingAccountId ? 'Edit Social Account' : 'Add Social Account'}
                 </h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Track your Instagram, Facebook, and Pinterest profiles and choose whether they
                   appear publicly.
                 </p>
@@ -432,7 +432,7 @@ export default function SocialMediaManager({
                     type="checkbox"
                     checked={isPublic}
                     onChange={(e) => setIsPublic(e.target.checked)}
-                    className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
+                    className="rounded border-[#303030] text-[#FFD600] focus:ring-[#FFD600]"
                   />
                   Show profile in public showcase
                 </label>
@@ -443,7 +443,7 @@ export default function SocialMediaManager({
                     checked={showMetricsPublicly}
                     onChange={(e) => setShowMetricsPublicly(e.target.checked)}
                     disabled={!isPublic}
-                    className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
+                    className="rounded border-[#303030] text-[#FFD600] focus:ring-[#FFD600]"
                   />
                   Also display follower & engagement summary publicly
                 </label>
@@ -466,7 +466,7 @@ export default function SocialMediaManager({
               Managed Social Accounts ({accounts.length})
             </h3>
             {accounts.length === 0 ? (
-              <p className="text-sm text-[#9CA3AF]">
+              <p className="text-sm text-[#A3A3A3]">
                 No social media accounts added yet. Use the form above to track Instagram, Facebook,
                 or Pinterest.
               </p>
@@ -475,19 +475,19 @@ export default function SocialMediaManager({
                 {accounts.map((acc) => (
                   <div
                     key={acc.id}
-                    className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="rounded-xl border border-[#303030] bg-[#090909] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-start gap-3">
                       {acc.profileImage && (
                         <img
                           src={acc.profileImage}
                           alt={acc.accountName}
-                          className="w-12 h-12 rounded-full object-cover border border-white/10 shrink-0"
+                          className="w-12 h-12 rounded-full object-cover border border-[#303030] shrink-0"
                         />
                       )}
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
+                          <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#FFD600]/15 text-[#FFD600]">
                             {acc.platform}
                           </span>
                           <span className="font-semibold text-sm text-white">
@@ -496,9 +496,9 @@ export default function SocialMediaManager({
                           <VisibilityBadge isPublic={acc.isPublic} />
                         </div>
                         {acc.description && (
-                          <p className="text-sm text-[#9CA3AF]">{acc.description}</p>
+                          <p className="text-sm text-[#A3A3A3]">{acc.description}</p>
                         )}
-                        <p className="text-xs text-[#9CA3AF]">
+                        <p className="text-xs text-[#A3A3A3]">
                           Followers: {acc.followersCount.toLocaleString()}
                           {acc.engagementSummary ? ` · ${acc.engagementSummary}` : ''}
                         </p>
@@ -552,7 +552,7 @@ export default function SocialMediaManager({
                 <h2 className="text-lg font-bold text-white">
                   {editingPostId ? 'Edit Content Calendar Item' : 'Plan Content / Post Idea'}
                 </h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Private content planning board for Instagram, Facebook, and Pinterest.
                 </p>
               </div>
@@ -704,7 +704,7 @@ export default function SocialMediaManager({
                 <select
                   value={postPlatformFilter}
                   onChange={(e) => setPostPlatformFilter(e.target.value)}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-[#303030] bg-[#242424] text-white"
                 >
                   <option value="ALL">All Platforms</option>
                   {SOCIAL_PLATFORMS.map((p) => (
@@ -716,7 +716,7 @@ export default function SocialMediaManager({
                 <select
                   value={postStatusFilter}
                   onChange={(e) => setPostStatusFilter(e.target.value)}
-                  className="px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
+                  className="px-3 py-1.5 text-sm rounded-lg border border-[#303030] bg-[#242424] text-white"
                 >
                   <option value="ALL">All Statuses</option>
                   {SOCIAL_CONTENT_STATUSES.map((st) => (
@@ -729,29 +729,29 @@ export default function SocialMediaManager({
             </div>
 
             {filteredPosts.length === 0 ? (
-              <p className="text-sm text-[#9CA3AF]">No content items match the selected filters.</p>
+              <p className="text-sm text-[#A3A3A3]">No content items match the selected filters.</p>
             ) : (
               <div className="space-y-3">
                 {filteredPosts.map((post) => (
                   <div
                     key={post.id}
-                    className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                    className="rounded-xl border border-[#303030] bg-[#090909] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#B4FF39]/10 text-[#B4FF39]">
+                        <span className="px-2.5 py-0.5 text-xs font-semibold uppercase rounded-full bg-[#FFD600]/15 text-[#FFD600]">
                           {post.platform}
                         </span>
-                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
+                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#242424] border border-[#303030] text-[#D1D5DB]">
                           {post.status}
                         </span>
                         {post.scheduledDate && (
-                          <span className="text-xs text-[#9CA3AF]">{post.scheduledDate}</span>
+                          <span className="text-xs text-[#A3A3A3]">{post.scheduledDate}</span>
                         )}
                       </div>
                       <h4 className="text-sm font-semibold text-white">{post.title}</h4>
                       {post.description && (
-                        <p className="text-sm text-[#9CA3AF]">{post.description}</p>
+                        <p className="text-sm text-[#A3A3A3]">{post.description}</p>
                       )}
                       {post.performanceNotes && (
                         <p className="text-xs text-[#D1D5DB]">

@@ -365,7 +365,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
             <h2 className="text-lg font-bold text-white">
               {editingId ? 'Edit Learning Path' : 'Create Reusable Learning Path'}
             </h2>
-            <p className="text-sm text-[#9CA3AF]">
+            <p className="text-sm text-[#A3A3A3]">
               Hierarchical curriculum CMS: Learning Path → Modules → Topics → Tasks → Resources.
             </p>
           </div>
@@ -472,11 +472,11 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
         </div>
 
         {/* Hierarchical Module -> Topic -> Task -> Resource Builder */}
-        <div className="rounded-2xl border border-white/10 bg-[#0A0B0F] p-4 sm:p-5 mb-5 space-y-4">
+        <div className="rounded-2xl border border-[#303030] bg-[#090909] p-4 sm:p-5 mb-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-white">Curriculum Structure</h3>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-xs text-[#A3A3A3]">
                 Add modules, topics, practice tasks, private topic notes, and links.
               </p>
             </div>
@@ -486,7 +486,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                 value={newModuleTitle}
                 onChange={(e) => setNewModuleTitle(e.target.value)}
                 placeholder="New module title..."
-                className="px-3 py-2 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
+                className="px-3 py-2 text-sm rounded-lg border border-[#303030] bg-[#242424] text-white"
               />
               <button
                 type="button"
@@ -500,7 +500,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
           </div>
 
           {sortedModules.length === 0 ? (
-            <p className="text-sm text-[#9CA3AF]">No modules added yet.</p>
+            <p className="text-sm text-[#A3A3A3]">No modules added yet.</p>
           ) : (
             <div className="space-y-4">
               {sortedModules.map((mod, modIdx) => {
@@ -510,11 +510,11 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                 return (
                   <div
                     key={mod.id}
-                    className="rounded-xl border border-white/10 bg-[#181B25] p-4 space-y-4"
+                    className="rounded-xl border border-[#303030] bg-[#242424] p-4 space-y-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#303030]">
                       <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                        <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#B4FF39]/10 text-[#B4FF39]">
+                        <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#FFD600]/15 text-[#FFD600]">
                           Module {modIdx + 1}
                         </span>
                         <input
@@ -526,7 +526,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                               [mod.id]: { ...mod, title: e.target.value },
                             }))
                           }
-                          className="flex-1 px-2.5 py-1 text-sm font-semibold rounded border border-white/10 text-white"
+                          className="flex-1 px-2.5 py-1 text-sm font-semibold rounded border border-[#303030] text-white"
                         />
                       </div>
 
@@ -575,8 +575,8 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                             key={topic.id}
                             className={`rounded-xl border p-3.5 space-y-3 ${
                               isFocused
-                                ? 'border-[#B4FF39] bg-[#B4FF39]/5'
-                                : 'border-white/10 bg-[#0A0B0F]'
+                                ? 'border-[#FFD600] bg-[#FFD600]/10'
+                                : 'border-[#303030] bg-[#090909]'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -590,9 +590,9 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                   aria-label={`Toggle completion for ${topic.title}`}
                                 >
                                   {topic.completed ? (
-                                    <CheckCircle2 className="w-5 h-5 text-[#B4FF39]" />
+                                    <CheckCircle2 className="w-5 h-5 text-[#FFD600]" />
                                   ) : (
-                                    <Circle className="w-5 h-5 text-[#9CA3AF]" />
+                                    <Circle className="w-5 h-5 text-[#A3A3A3]" />
                                   )}
                                 </button>
                                 <input
@@ -601,7 +601,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                   onChange={(e) =>
                                     updateTopic(mod.id, topic.id, { title: e.target.value })
                                   }
-                                  className="flex-1 px-2.5 py-1 text-sm font-medium rounded border border-white/10 bg-[#181B25] text-white"
+                                  className="flex-1 px-2.5 py-1 text-sm font-medium rounded border border-[#303030] bg-[#242424] text-white"
                                 />
                               </div>
 
@@ -615,7 +615,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                             </div>
 
                             <div>
-                              <label className="block text-xs font-medium text-[#9CA3AF] mb-1">
+                              <label className="block text-xs font-medium text-[#A3A3A3] mb-1">
                                 Private Topic Notes (Never Published)
                               </label>
                               <input
@@ -625,7 +625,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                   updateTopic(mod.id, topic.id, { privateNotes: e.target.value })
                                 }
                                 placeholder="Private study notes, questions, reminders..."
-                                className="w-full px-3 py-1.5 text-xs rounded-lg border border-white/10 bg-[#181B25] text-white"
+                                className="w-full px-3 py-1.5 text-xs rounded-lg border border-[#303030] bg-[#242424] text-white"
                               />
                             </div>
 
@@ -642,9 +642,9 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                       type="checkbox"
                                       checked={task.completed}
                                       onChange={() => toggleTask(mod.id, topic.id, task.id)}
-                                      className="rounded border-white/10 text-[#B4FF39]"
+                                      className="rounded border-[#303030] text-[#FFD600]"
                                     />
-                                    <span className={task.completed ? 'line-through text-[#9CA3AF]' : ''}>
+                                    <span className={task.completed ? 'line-through text-[#A3A3A3]' : ''}>
                                       {task.title}
                                     </span>
                                   </label>
@@ -668,12 +668,12 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                     }))
                                   }
                                   placeholder="Add topic task..."
-                                  className="flex-1 px-2.5 py-1 text-xs rounded border border-white/10 bg-[#181B25] text-white"
+                                  className="flex-1 px-2.5 py-1 text-xs rounded border border-[#303030] bg-[#242424] text-white"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => addTask(mod.id, topic.id)}
-                                  className="px-2.5 py-1 text-xs font-medium rounded border border-white/10 bg-[#181B25] hover:bg-[#181B25]/10 text-white cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-medium rounded border border-[#303030] bg-[#242424] hover:bg-[#242424]/10 text-white cursor-pointer"
                                 >
                                   + Task
                                 </button>
@@ -690,7 +690,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                   {topic.resources.map((res) => (
                                     <span
                                       key={res.id}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#181B25] border border-white/10 text-xs text-white"
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#242424] border border-[#303030] text-xs text-white"
                                     >
                                       [{res.type}] {res.title}
                                       <button
@@ -716,7 +716,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                       },
                                     }))
                                   }
-                                  className="px-2 py-1 text-xs rounded border border-white/10 bg-[#181B25] text-white"
+                                  className="px-2 py-1 text-xs rounded border border-[#303030] bg-[#242424] text-white"
                                 >
                                   <option value="docs">Docs</option>
                                   <option value="video">Video</option>
@@ -732,7 +732,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                     }))
                                   }
                                   placeholder="Resource title"
-                                  className="flex-1 min-w-[120px] px-2.5 py-1 text-xs rounded border border-white/10 bg-[#181B25] text-white"
+                                  className="flex-1 min-w-[120px] px-2.5 py-1 text-xs rounded border border-[#303030] bg-[#242424] text-white"
                                 />
                                 <input
                                   type="url"
@@ -744,12 +744,12 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                                     }))
                                   }
                                   placeholder="https://..."
-                                  className="flex-1 min-w-[140px] px-2.5 py-1 text-xs rounded border border-white/10 bg-[#181B25] text-white"
+                                  className="flex-1 min-w-[140px] px-2.5 py-1 text-xs rounded border border-[#303030] bg-[#242424] text-white"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => addResource(mod.id, topic.id)}
-                                  className="px-2.5 py-1 text-xs font-medium rounded border border-white/10 bg-[#181B25] hover:bg-[#181B25]/10 text-white cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-medium rounded border border-[#303030] bg-[#242424] hover:bg-[#242424]/10 text-white cursor-pointer"
                                 >
                                   + Resource
                                 </button>
@@ -770,7 +770,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                             }))
                           }
                           placeholder={`Add topic inside "${mod.title}"...`}
-                          className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-white/10 bg-[#181B25] text-white"
+                          className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-[#303030] bg-[#242424] text-white"
                         />
                         <button
                           type="button"
@@ -795,7 +795,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                 type="checkbox"
                 checked={isPublic}
                 onChange={(e) => setIsPublic(e.target.checked)}
-                className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
+                className="rounded border-[#303030] text-[#FFD600] focus:ring-[#FFD600]"
               />
               Publish sanitized roadmap to portfolio Learning Area
             </label>
@@ -805,7 +805,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                 type="checkbox"
                 checked={started}
                 onChange={(e) => setStarted(e.target.checked)}
-                className="rounded border-white/10 text-[#B4FF39] focus:ring-[#B4FF39]"
+                className="rounded border-[#303030] text-[#FFD600] focus:ring-[#FFD600]"
               />
               Mark as actively started
             </label>
@@ -824,7 +824,7 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
           Learning Paths ({paths.length})
         </h3>
         {paths.length === 0 ? (
-          <p className="text-sm text-[#9CA3AF]">
+          <p className="text-sm text-[#A3A3A3]">
             No learning paths created yet. Add a subject roadmap above to organize modules, topics,
             and tasks.
           </p>
@@ -835,22 +835,22 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
               return (
                 <div
                   key={path.id}
-                  className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4 space-y-3"
+                  className="rounded-xl border border-[#303030] bg-[#090909] p-4 space-y-3"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 font-bold text-sm text-white">
-                          <BookOpen className="w-4 h-4 text-[#B4FF39]" />
+                          <BookOpen className="w-4 h-4 text-[#FFD600]" />
                           {path.subject}
                         </span>
-                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#181B25] border border-white/10 text-[#D1D5DB]">
+                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-[#242424] border border-[#303030] text-[#D1D5DB]">
                           {path.difficulty}
                         </span>
                         <VisibilityBadge isPublic={path.isPublic} />
                       </div>
                       {path.description && (
-                        <p className="text-sm text-[#9CA3AF]">{path.description}</p>
+                        <p className="text-sm text-[#A3A3A3]">{path.description}</p>
                       )}
                       <p className="text-xs text-[#D1D5DB]">
                         Progress: {summary.completedTopics}/{summary.totalTopics} topics (
@@ -898,9 +898,9 @@ export default function LearningAreaManager({ paths, onStatus }: LearningAreaMan
                     </div>
                   </div>
 
-                  <div className="w-full h-2 rounded-full bg-[#181B25]/10 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-[#242424]/10 overflow-hidden">
                     <div
-                      className="h-full bg-[#B4FF39] transition-all duration-300"
+                      className="h-full bg-[#FFD600] transition-all duration-300"
                       style={{ width: `${summary.progressPct}%` }}
                     />
                   </div>

@@ -1,33 +1,23 @@
 import Navbar from '@/components/Navbar'
 import Hero from '@/components/Hero'
 import About from '@/components/About'
-import Skills from '@/components/Skills'
 import Projects from '@/components/Projects'
-import Experience from '@/components/Experience'
+import AchievementsBar from '@/components/AchievementsBar'
+import PortfolioArchiveDrawer from '@/components/PortfolioArchiveDrawer'
 import Contact from '@/components/Contact'
 import Footer from '@/components/Footer'
 import { AdminAuthProvider } from '@/components/AdminAuthProvider'
-import TechStackSection from '@/components/sections/TechStackSection'
-import WorkingProjectsSection from '@/components/sections/WorkingProjectsSection'
-import MyProgressSection from '@/components/sections/MyProgressSection'
-import LearningAreaSection from '@/components/sections/LearningAreaSection'
-import SocialShowcaseSection from '@/components/sections/SocialShowcaseSection'
 
 export default function Page() {
   return (
     <AdminAuthProvider>
-      <main className="w-full overflow-x-clip bg-[#0A0B0F] text-[#F5F7FA]">
+      <main className="w-full overflow-x-clip bg-[#070707] text-[#F5F5F5] selection:bg-[#FFD600] selection:text-[#090909]">
         <Navbar />
         <Hero />
         <About />
-        <Skills />
-        <TechStackSection />
         <Projects />
-        <WorkingProjectsSection />
-        <MyProgressSection />
-        <LearningAreaSection />
-        <Experience />
-        <SocialShowcaseSection />
+        <AchievementsBar />
+        <PortfolioArchiveDrawer />
         <Contact />
         <Footer />
       </main>

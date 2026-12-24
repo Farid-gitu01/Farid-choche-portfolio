@@ -218,14 +218,14 @@ export default function AnalyticsCharts({
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={ADMIN_CARD_CLASS}>
-          <div className="flex items-center justify-between text-[#B4FF39] mb-2">
+          <div className="flex items-center justify-between text-[#FFD600] mb-2">
             <span className="text-xs font-mono uppercase tracking-wider">Portfolio Visits</span>
             <Activity className="w-4 h-4" aria-hidden="true" />
           </div>
           <p className="text-2xl font-bold text-white">
             {visitSeries.length > 0 ? totalVisits.toLocaleString() : '—'}
           </p>
-          <p className="text-xs text-[#9CA3AF] mt-1">
+          <p className="text-xs text-[#A3A3A3] mt-1">
             {visitSeries.length > 0
               ? `${visitSeries.length} recorded days`
               : 'No visit data recorded'}
@@ -233,31 +233,31 @@ export default function AnalyticsCharts({
         </div>
 
         <div className={ADMIN_CARD_CLASS}>
-          <div className="flex items-center justify-between text-[#B4FF39] mb-2">
+          <div className="flex items-center justify-between text-[#FFD600] mb-2">
             <span className="text-xs font-mono uppercase tracking-wider">Contact Messages</span>
             <Mail className="w-4 h-4" aria-hidden="true" />
           </div>
           <p className="text-2xl font-bold text-white">{filteredMessages.length}</p>
-          <p className="text-xs text-[#9CA3AF] mt-1">
+          <p className="text-xs text-[#A3A3A3] mt-1">
             {messages.filter((m) => m.status === 'unread').length} unread total
           </p>
         </div>
 
         <div className={ADMIN_CARD_CLASS}>
-          <div className="flex items-center justify-between text-[#B4FF39] mb-2">
+          <div className="flex items-center justify-between text-[#FFD600] mb-2">
             <span className="text-xs font-mono uppercase tracking-wider">Published Projects</span>
             <FolderKanban className="w-4 h-4" aria-hidden="true" />
           </div>
           <p className="text-2xl font-bold text-white">
             {projects.length + workingProjects.length}
           </p>
-          <p className="text-xs text-[#9CA3AF] mt-1">
+          <p className="text-xs text-[#A3A3A3] mt-1">
             {projects.length} portfolio · {workingProjects.length} working
           </p>
         </div>
 
         <div className={ADMIN_CARD_CLASS}>
-          <div className="flex items-center justify-between text-[#B4FF39] mb-2">
+          <div className="flex items-center justify-between text-[#FFD600] mb-2">
             <span className="text-xs font-mono uppercase tracking-wider">Learning Completion</span>
             <TrendingUp className="w-4 h-4" aria-hidden="true" />
           </div>
@@ -317,7 +317,7 @@ export default function AnalyticsCharts({
                         <motion.polyline
                           key={`ac-line-${dateRange}-${demoMode ? 'd' : 'r'}`}
                           fill="none"
-                          stroke="#B4FF39"
+                          stroke="#FFD600"
                           strokeWidth="2.5"
                           points={polyline}
                           initial={prefersReducedMotion ? false : { pathLength: 0.15, opacity: 0.4 }}
@@ -327,7 +327,7 @@ export default function AnalyticsCharts({
                       )}
                       {coords.map((c, idx) => (
                         <g key={`${c.label}-${idx}`}>
-                          <circle cx={c.x} cy={c.y} r="4.5" fill="#B4FF39">
+                          <circle cx={c.x} cy={c.y} r="4.5" fill="#FFD600">
                             <title>{`${c.label}: ${c.value}`}</title>
                           </circle>
                           <text
@@ -378,7 +378,7 @@ export default function AnalyticsCharts({
                       x={x}
                       width={barWidth}
                       rx="6"
-                      fill={bar.count > 0 ? '#B4FF39' : 'rgba(255,255,255,0.12)'}
+                      fill={bar.count > 0 ? '#FFD600' : '#242424'}
                       initial={prefersReducedMotion ? { y, height: Math.max(2, barHeight) } : { y: 140, height: 2 }}
                       animate={{ y, height: Math.max(2, barHeight) }}
                       transition={{ duration: 0.4, delay: idx * 0.04 }}
@@ -458,7 +458,7 @@ export default function AnalyticsCharts({
                         cy="60"
                         r={r}
                         fill="none"
-                        stroke="#B4FF39"
+                        stroke="#FFD600"
                         strokeWidth="12"
                         strokeDasharray={`${compLen} ${c}`}
                         transform="rotate(-90 60 60)"
@@ -481,7 +481,7 @@ export default function AnalyticsCharts({
               <div className="space-y-2.5 text-sm w-full">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-2 text-[#D1D5DB]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#B4FF39]" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#FFD600]" />
                     Completed
                   </span>
                   <span className="font-mono font-bold text-white">{learningStats.completed}</span>
@@ -528,7 +528,7 @@ export default function AnalyticsCharts({
                   </div>
                   <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-3">
                     <p className="text-xs text-[#9CA3AF]">Content Items</p>
-                    <p className="text-lg font-bold text-[#B4FF39]">{socialPosts.length}</p>
+                    <p className="text-lg font-bold text-[#FFD600]">{socialPosts.length}</p>
                   </div>
                 </div>
               )}
@@ -539,11 +539,11 @@ export default function AnalyticsCharts({
                   <div key={path.id} className="space-y-1.5">
                     <div className="flex justify-between text-xs">
                       <span className="text-white font-medium truncate">{path.subject}</span>
-                      <span className="font-mono text-[#B4FF39]">{s.progressPct}%</span>
+                      <span className="font-mono text-[#FFD600]">{s.progressPct}%</span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                    <div className="w-full h-2 rounded-full bg-[#242424] overflow-hidden">
                       <div
-                        className="h-full bg-[#B4FF39]"
+                        className="h-full bg-[#FFD600]"
                         style={{ width: `${s.progressPct}%` }}
                       />
                     </div>

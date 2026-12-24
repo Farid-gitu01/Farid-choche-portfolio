@@ -76,7 +76,7 @@ export default function ContactMessagesManager({
             Private visitor inquiries persisted under Firebase `/messages`.
           </p>
         </div>
-        <span className="px-3 py-1 rounded-full border border-[#B4FF39]/30 bg-[#B4FF39]/10 text-[#B4FF39] text-xs font-mono font-semibold">
+        <span className="px-3 py-1 rounded-full border border-[#FFD600]/35 bg-[#FFD600]/15 text-[#FFD600] text-xs font-mono font-semibold">
           {messages.filter((m) => m.status === 'unread').length} Unread
         </span>
       </div>
@@ -91,8 +91,8 @@ export default function ContactMessagesManager({
                 onClick={() => setFilter(st)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold capitalize cursor-pointer ${
                   filter === st
-                    ? 'bg-[#B4FF39] text-[#0A0B0F]'
-                    : 'bg-[#0A0B0F] border border-white/10 text-[#9CA3AF]'
+                    ? 'bg-[#FFD600] text-[#090909]'
+                    : 'bg-[#090909] border border-[#303030] text-[#A3A3A3]'
                 }`}
               >
                 {st}
@@ -110,9 +110,9 @@ export default function ContactMessagesManager({
         </div>
 
         {filteredMessages.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#0A0B0F]/60 p-8 text-center">
-            <Mail className="w-6 h-6 text-[#9CA3AF] mx-auto mb-2" aria-hidden="true" />
-            <p className="text-sm text-[#9CA3AF]">
+          <div className="rounded-xl border border-dashed border-[#303030] bg-[#090909] p-8 text-center">
+            <Mail className="w-6 h-6 text-[#A3A3A3] mx-auto mb-2" aria-hidden="true" />
+            <p className="text-sm text-[#A3A3A3]">
               {messages.length === 0
                 ? 'No contact messages received yet.'
                 : 'No messages match the current filters.'}
@@ -125,8 +125,8 @@ export default function ContactMessagesManager({
                 key={msg.id}
                 className={`rounded-xl border p-4 space-y-2 ${
                   msg.status === 'unread'
-                    ? 'border-[#B4FF39]/40 bg-[#B4FF39]/5'
-                    : 'border-white/10 bg-[#0A0B0F]'
+                    ? 'border-[#FF3333]/50 bg-[#FF3333]/5'
+                    : 'border-[#303030] bg-[#090909]'
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -136,8 +136,8 @@ export default function ContactMessagesManager({
                       <span
                         className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded ${
                           msg.status === 'unread'
-                            ? 'bg-[#B4FF39] text-[#0A0B0F] font-bold'
-                            : 'bg-[#181B25] text-[#9CA3AF]'
+                            ? 'bg-[#FF3333] text-[#FFFFFF] font-bold'
+                            : 'bg-[#242424] text-[#A3A3A3]'
                         }`}
                       >
                         {msg.status}

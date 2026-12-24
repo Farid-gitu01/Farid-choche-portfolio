@@ -5,10 +5,20 @@ import Link from 'next/link'
 import { useAuth } from '@/components/AdminAuthProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { get, ref } from 'firebase/database'
+import { database } from '@/lib/firebase'
 import { authService } from '@/lib/firebase-auth'
 import { db } from '@/lib/firebase-db'
 import { fileStorage } from '@/lib/firebase-storage'
 import { SUPPORTED_ROLES } from '@/lib/site-config'
+import {
+  parseLearnerDailyTargets,
+  parseLearnerMilestones,
+  parseLearnerPaths,
+  type LearnerDailyTarget,
+  type LearnerMilestone,
+  type LearnerPath,
+} from '@/lib/learner-data'
 import {
   extractProfileSummary,
   parseExperienceCollection,
@@ -47,13 +57,17 @@ import EnglishPracticeManager from '@/components/admin/EnglishPracticeManager'
 import TechStackManager from '@/components/admin/TechStackManager'
 import SocialMediaManager from '@/components/admin/SocialMediaManager'
 import LearningAreaManager from '@/components/admin/LearningAreaManager'
-import AnalyticsCharts, { type ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
+import type { ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
 import AdminOverview from '@/components/admin/AdminOverview'
-import { buildAdminDemoData, type AdminOverviewDataset } from '@/lib/admin-demo-data'
+import { AdminSkeletonGrid } from '@/components/admin/AdminUI'
+import {
+  buildAdminDemoData,
+  type AdminOverviewDataset,
+  type LearnerReadStatus,
+} from '@/lib/admin-demo-data'
 import ContactMessagesManager from '@/components/admin/ContactMessagesManager'
 import { MultiImageManager, SingleImageField } from '@/components/admin/ImageUploadField'
 import {
-  BarChart3,
   BookOpen,
   Cpu,
   FileText,
@@ -61,6 +75,8 @@ import {
   LayoutDashboard,
   Mail,
   Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Share2,
   TrendingUp,
@@ -68,7 +84,6 @@ import {
 
 const Icons = {
   Overview: () => <LayoutDashboard className="w-5 h-5" aria-hidden="true" />,
-  Analytics: () => <BarChart3 className="w-5 h-5" aria-hidden="true" />,
   Resume: () => <FileText className="w-5 h-5" aria-hidden="true" />,
   Messages: () => <Mail className="w-5 h-5" aria-hidden="true" />,
   Settings: () => <Settings className="w-5 h-5" aria-hidden="true" />,
@@ -108,7 +123,9 @@ interface DashboardData {
 interface NavItem {
   id: string
   label: string
+  group: 'Command' | 'Portfolio CMS' | 'Operations' | 'System'
   icon: () => React.ReactNode
+  badge?: number
 }
 
 function AdminSidebar({
@@ -117,64 +134,134 @@ function AdminSidebar({
   onSelectTab,
   userEmail,
   onLogout,
+  collapsed = false,
+  onToggleCollapse,
 }: {
   navigationItems: NavItem[]
   activeTab: string
   onSelectTab: (id: string) => void
   userEmail: string | null
   onLogout: () => void
+  collapsed?: boolean
+  onToggleCollapse?: () => void
 }) {
+  const groups: Array<NavItem['group']> = ['Command', 'Portfolio CMS', 'Operations', 'System']
+
   return (
-    <div className="flex flex-col h-full bg-[#12141C] border-r border-white/10 text-white">
-      <div className="p-6 border-b border-white/10">
-        <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#B4FF39]" />
-          Admin Console
-        </h1>
-        <p className="text-xs text-[#9CA3AF] mt-1">Portfolio CMS</p>
+    <div className="flex flex-col h-full bg-[#111111] border-r border-[#303030] text-[#FFFFFF]">
+      <div className="p-5 border-b border-[#303030] flex items-center justify-between gap-2">
+        {!collapsed && (
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-[#FFFFFF] tracking-tight flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FFD600] shrink-0" />
+              <span className="truncate">Obsidian Control</span>
+            </h1>
+            <p className="text-[11px] font-mono text-[#A3A3A3] mt-0.5 truncate">
+              Admin Workspace
+            </p>
+          </div>
+        )}
+        {collapsed && (
+          <span
+            className="w-3 h-3 rounded-full bg-[#FFD600] mx-auto"
+            title="Obsidian Control"
+          />
+        )}
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg border border-[#303030] bg-[#1B1B1B] text-[#A3A3A3] hover:text-[#FFD600] hover:border-[#FFD600]/50 transition-colors cursor-pointer shrink-0"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
-        {navigationItems.map((item) => {
-          const IconComponent = item.icon
-          const isActive = activeTab === item.id
+      <nav aria-label="Admin sidebar navigation" className="flex-1 p-3 space-y-5 overflow-y-auto">
+        {groups.map((grp) => {
+          const itemsInGroup = navigationItems.filter((item) => item.group === grp)
+          if (itemsInGroup.length === 0) return null
           return (
-            <button
-              type="button"
-              key={item.id}
-              onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                isActive
-                  ? 'bg-[#B4FF39] text-[#0A0B0F] font-semibold shadow-sm'
-                  : 'text-[#9CA3AF] hover:bg-[#B4FF39]/10 hover:text-[#B4FF39] hover:translate-x-0.5'
-              }`}
-            >
-              <span className={isActive ? 'text-[#0A0B0F]' : 'text-[#9CA3AF]'}>
-                <IconComponent />
-              </span>
-              {item.label}
-            </button>
+            <div key={grp} className="space-y-1">
+              {!collapsed && (
+                <p className="px-3 text-[10px] font-mono uppercase tracking-widest text-[#737373]">
+                  {grp}
+                </p>
+              )}
+              {itemsInGroup.map((item) => {
+                const IconComponent = item.icon
+                const isActive = activeTab === item.id
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => onSelectTab(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-center ${
+                      collapsed ? 'justify-center px-2' : 'justify-between px-3.5'
+                    } py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600] ${
+                      isActive
+                        ? 'bg-[#FFD600] text-[#090909] font-semibold'
+                        : 'text-[#A3A3A3] hover:bg-[#242424] hover:text-[#FFD600]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={
+                          isActive ? 'text-[#090909] shrink-0' : 'text-[#A3A3A3] shrink-0'
+                        }
+                      >
+                        <IconComponent />
+                      </span>
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </span>
+                    {!collapsed && typeof item.badge === 'number' && item.badge > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                          isActive
+                            ? 'bg-[#090909] text-[#FFD600]'
+                            : 'bg-[#FF3333]/20 border border-[#FF3333]/40 text-[#FF3333]'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
           )
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/10 bg-[#0A0B0F]">
-        <div className="flex items-center gap-3 px-2 mb-4">
-          <div className="w-8 h-8 rounded-full bg-[#B4FF39]/10 border border-[#B4FF39]/30 flex items-center justify-center text-xs font-bold text-[#B4FF39] uppercase">
-            {userEmail ? userEmail.substring(0, 2) : 'AD'}
+      <div className="p-3.5 border-t border-[#303030] bg-[#090909]">
+        {!collapsed && (
+          <div className="flex items-center gap-3 px-2 mb-3">
+            <div className="w-8 h-8 rounded-full bg-[#FFD600]/15 border border-[#FFD600]/40 flex items-center justify-center text-xs font-bold text-[#FFD600] uppercase shrink-0">
+              {userEmail ? userEmail.substring(0, 2) : 'AD'}
+            </div>
+            <div className="overflow-hidden">
+              <p className="text-xs font-semibold text-[#FFFFFF] truncate">{userEmail}</p>
+              <p className="text-[10px] font-mono text-[#A3A3A3] truncate">Administrator</p>
+            </div>
           </div>
-          <div className="overflow-hidden">
-            <p className="text-xs font-semibold text-white truncate">{userEmail}</p>
-            <p className="text-[10px] text-[#9CA3AF] truncate">Administrator</p>
-          </div>
-        </div>
+        )}
         <button
           type="button"
           onClick={onLogout}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 text-red-300 border border-red-500/30 font-medium hover:bg-red-500/20 transition-colors text-xs cursor-pointer"
+          title={collapsed ? 'Sign Out' : undefined}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#FF3333]/10 text-[#FF3333] border border-[#FF3333]/35 font-medium hover:bg-[#FF3333]/20 transition-colors text-xs cursor-pointer"
         >
           <Icons.Logout />
-          Sign Out
+          {!collapsed && 'Sign Out'}
         </button>
       </div>
     </div>
@@ -182,7 +269,7 @@ function AdminSidebar({
 }
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 bg-[#0A0B0F] border border-white/15 rounded-xl text-sm text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#B4FF39] transition-all'
+  'w-full px-3.5 py-2.5 bg-[#090909] border border-[#303030] rounded-xl text-sm text-[#FFFFFF] placeholder-[#737373] focus:outline-none focus:ring-2 focus:ring-[#FFD600] focus:border-[#FFD600] transition-colors'
 
 export default function AdminDashboard() {
   const router = useRouter()
@@ -190,11 +277,18 @@ export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData>({})
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [demoMode, setDemoMode] = useState(false)
   const prefersReducedMotion = useReducedMotion()
   const demoSnapshot = useMemo(() => buildAdminDemoData(), [])
   const [learningSubTab, setLearningSubTab] = useState<'progress' | 'roadmaps'>('progress')
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+
+  // Read-only Learner integration state (never writable by Admin)
+  const [learnerGoals, setLearnerGoals] = useState<LearnerMilestone[]>([])
+  const [learnerDailyTargets, setLearnerDailyTargets] = useState<LearnerDailyTarget[]>([])
+  const [learnerPaths, setLearnerPaths] = useState<LearnerPath[]>([])
+  const [learnerReadStatus, setLearnerReadStatus] = useState<LearnerReadStatus>('empty')
 
   // Growth & Learning Platform state
   const [progressItems, setProgressItems] = useState<ProgressEntry[]>([])
@@ -468,7 +562,61 @@ export default function AdminDashboard() {
       { onError: () => undefined }
     )
 
+    // Safe READ-ONLY discovery & subscription of registered Learner Goals, Milestones, Daily Targets & Paths
+    let cancelled = false
+    const learnerUnsubs: Array<(() => void) | null> = []
+
+    const attachLearnerReadOnly = async () => {
+      if (!database) {
+        if (!cancelled) setLearnerReadStatus('empty')
+        return
+      }
+      try {
+        const uidSnap = await get(ref(database, 'learnerConfig/learnerUids'))
+        if (cancelled) return
+        const uidMap = uidSnap.val() as Record<string, unknown> | null
+        const learnerUid =
+          uidMap && typeof uidMap === 'object'
+            ? Object.entries(uidMap).find(([, v]) => v === true)?.[0] || null
+            : null
+
+        if (!learnerUid) {
+          setLearnerReadStatus('empty')
+          return
+        }
+
+        setLearnerReadStatus('ready')
+        learnerUnsubs.push(
+          db.subscribe(
+            `learnerData/${learnerUid}/goals`,
+            (raw) => setLearnerGoals(parseLearnerMilestones(raw)),
+            { onError: () => setLearnerReadStatus('rules_pending') }
+          ),
+          db.subscribe(
+            `learnerData/${learnerUid}/dailyTargets`,
+            (raw) => setLearnerDailyTargets(parseLearnerDailyTargets(raw)),
+            { onError: () => undefined }
+          ),
+          db.subscribe(
+            `learnerData/${learnerUid}/paths`,
+            (raw) => setLearnerPaths(parseLearnerPaths(raw)),
+            { onError: () => undefined }
+          )
+        )
+      } catch {
+        if (!cancelled) {
+          setLearnerReadStatus('rules_pending')
+        }
+      }
+    }
+
+    void attachLearnerReadOnly()
+
     return () => {
+      cancelled = true
+      for (const unsub of learnerUnsubs) {
+        if (unsub) unsub()
+      }
       if (profileUnsub) profileUnsub()
       if (skillsUnsub) skillsUnsub()
       if (projectsUnsub) projectsUnsub()
@@ -523,7 +671,10 @@ export default function AdminDashboard() {
 
   const handleAddSkill = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newSkill.name.trim()) return
+    if (!newSkill.name.trim()) {
+      showStatus('error', 'Skill name is required.')
+      return
+    }
     setActionLoading(true)
     try {
       const id = Date.now().toString()
@@ -620,7 +771,10 @@ export default function AdminDashboard() {
 
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newProject.title.trim()) return
+    if (!newProject.title.trim()) {
+      showStatus('error', 'Project title is required.')
+      return
+    }
     setActionLoading(true)
     try {
       const id = editingProjectId || Date.now().toString()
@@ -653,7 +807,10 @@ export default function AdminDashboard() {
 
   const handleAddExperience = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newExperience.role.trim() || !newExperience.company.trim()) return
+    if (!newExperience.role.trim() || !newExperience.company.trim()) {
+      showStatus('error', 'Role and company name are required.')
+      return
+    }
     setActionLoading(true)
     try {
       const id = Date.now().toString()
@@ -696,7 +853,10 @@ export default function AdminDashboard() {
 
   const handleAddCertification = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newCertification.title.trim()) return
+    if (!newCertification.title.trim()) {
+      showStatus('error', 'Certification title is required.')
+      return
+    }
     setActionLoading(true)
     try {
       const id = Date.now().toString()
@@ -747,6 +907,10 @@ export default function AdminDashboard() {
       messages,
       analyticsRaw,
       activityFeed: [],
+      learnerGoals,
+      learnerDailyTargets,
+      learnerPaths,
+      learnerReadStatus,
     }
   }, [
     demoMode,
@@ -766,14 +930,17 @@ export default function AdminDashboard() {
     socialPosts,
     messages,
     analyticsRaw,
+    learnerGoals,
+    learnerDailyTargets,
+    learnerPaths,
+    learnerReadStatus,
   ])
 
   if (authLoading || (user && loading)) {
     return (
-      <div className="min-h-screen bg-[#12141C] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-full border-4 border-white/10 border-t-[#B4FF39] animate-spin" />
-          <p className="text-[#9CA3AF] font-medium text-sm">Loading Portfolio Workspace...</p>
+      <div className="min-h-screen bg-[#090909] p-6 sm:p-10">
+        <div className="max-w-6xl mx-auto">
+          <AdminSkeletonGrid />
         </div>
       </div>
     )
@@ -781,52 +948,65 @@ export default function AdminDashboard() {
 
   if (!user) return null
 
+  const unreadMessagesCount = messages.filter((m) => m.status === 'unread').length
+
   const navigationItems: NavItem[] = [
-    { id: 'overview', label: 'Overview', icon: Icons.Overview },
-    { id: 'analytics', label: 'Analytics', icon: Icons.Analytics },
-    { id: 'profile', label: 'Portfolio Management', icon: Icons.Profile },
-    { id: 'projects', label: 'Projects Management', icon: Icons.Projects },
-    { id: 'skills', label: 'Skills Management', icon: Icons.Skills },
-    { id: 'experience', label: 'Experience Management', icon: Icons.Experience },
-    { id: 'education', label: 'Education Management', icon: Icons.Education },
-    { id: 'certifications', label: 'Certifications Management', icon: Icons.Certifications },
-    { id: 'resume', label: 'Resume Management', icon: Icons.Resume },
-    { id: 'messages', label: 'Contact Messages', icon: Icons.Messages },
-    { id: 'learning-management', label: 'Learning Management', icon: Icons.LearningArea },
-    { id: 'working-projects', label: 'Working Projects', icon: Icons.WorkingProjects },
-    { id: 'english-practice', label: 'English Speaking Practice', icon: Icons.EnglishPractice },
-    { id: 'tech-stack', label: 'Tech Stack Management', icon: Icons.TechStack },
-    { id: 'social-media', label: 'Social Media Management', icon: Icons.SocialMedia },
-    { id: 'settings', label: 'Settings', icon: Icons.Settings },
+    { id: 'overview', label: 'Overview', group: 'Command', icon: Icons.Overview },
+    { id: 'profile', label: 'Portfolio Profile', group: 'Portfolio CMS', icon: Icons.Profile },
+    { id: 'projects', label: 'Projects Showcase', group: 'Portfolio CMS', icon: Icons.Projects },
+    { id: 'skills', label: 'Skills Inventory', group: 'Portfolio CMS', icon: Icons.Skills },
+    { id: 'experience', label: 'Experience', group: 'Portfolio CMS', icon: Icons.Experience },
+    { id: 'education', label: 'Education', group: 'Portfolio CMS', icon: Icons.Education },
+    { id: 'certifications', label: 'Certifications', group: 'Portfolio CMS', icon: Icons.Certifications },
+    { id: 'resume', label: 'Resume Summaries', group: 'Portfolio CMS', icon: Icons.Resume },
+    {
+      id: 'messages',
+      label: 'Contact Messages',
+      group: 'Operations',
+      icon: Icons.Messages,
+      badge: unreadMessagesCount,
+    },
+    { id: 'learning-management', label: 'Learning Management', group: 'Operations', icon: Icons.LearningArea },
+    { id: 'working-projects', label: 'Working Projects', group: 'Operations', icon: Icons.WorkingProjects },
+    { id: 'english-practice', label: 'English Practice', group: 'Operations', icon: Icons.EnglishPractice },
+    { id: 'tech-stack', label: 'Tech Stack', group: 'Operations', icon: Icons.TechStack },
+    { id: 'social-media', label: 'Social Media', group: 'Operations', icon: Icons.SocialMedia },
+    { id: 'settings', label: 'Settings', group: 'System', icon: Icons.Settings },
   ]
 
   const handleSelectTab = (id: string) => {
-    setActiveTab(id)
+    setActiveTab(id === 'analytics' ? 'overview' : id)
     setMobileSidebarOpen(false)
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0B0F] text-white flex flex-col md:flex-row">
-      <aside className="hidden md:block w-64 lg:w-72 fixed h-full inset-y-0 left-0 z-20">
+    <div className="min-h-screen bg-[#090909] text-[#FFFFFF] flex flex-col md:flex-row">
+      <aside
+        className={`hidden md:block fixed h-full inset-y-0 left-0 z-20 transition-all duration-200 ${
+          sidebarCollapsed ? 'w-20' : 'w-64 lg:w-72'
+        }`}
+      >
         <AdminSidebar
           navigationItems={navigationItems}
           activeTab={activeTab}
           onSelectTab={handleSelectTab}
           userEmail={user.email}
           onLogout={handleLogout}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         />
       </aside>
 
-      <header className="md:hidden flex items-center justify-between px-6 py-4 bg-[#12141C] border-b border-white/10 sticky top-0 z-30">
-        <h1 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#B4FF39]" />
-          Admin Console
+      <header className="md:hidden flex items-center justify-between px-5 py-4 bg-[#111111] border-b border-[#303030] sticky top-0 z-30">
+        <h1 className="text-lg font-bold text-[#FFFFFF] tracking-tight flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#FFD600]" />
+          Obsidian Control
         </h1>
         <button
           type="button"
           aria-label="Open admin sidebar"
           onClick={() => setMobileSidebarOpen(true)}
-          className="p-1.5 rounded-lg border border-white/10 text-[#9CA3AF] hover:text-white hover:bg-white/10 transition-colors"
+          className="p-1.5 rounded-lg border border-[#303030] bg-[#1B1B1B] text-[#A3A3A3] hover:text-[#FFD600] hover:border-[#FFD600]/50 transition-colors"
         >
           <Icons.Menu />
         </button>
@@ -836,7 +1016,7 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 z-40 md:hidden">
           <div
             onClick={() => setMobileSidebarOpen(false)}
-            className="absolute inset-0 bg-black/30"
+            className="absolute inset-0 bg-black/60"
           />
           <div className="absolute top-0 bottom-0 left-0 w-72 max-w-[85vw]">
             <div className="absolute top-4 right-4 z-50">
@@ -844,7 +1024,7 @@ export default function AdminDashboard() {
                 type="button"
                 aria-label="Close admin sidebar"
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-1.5 rounded-lg bg-[#0A0B0F] border border-white/10 text-[#9CA3AF] hover:text-white"
+                className="p-1.5 rounded-lg bg-[#090909] border border-[#303030] text-[#A3A3A3] hover:text-[#FFD600]"
               >
                 <Icons.Close />
               </button>
@@ -860,15 +1040,19 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <main className="flex-1 md:pl-64 lg:pl-72 min-w-0 min-h-screen flex flex-col">
-        <div className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-8 md:py-10">
+      <main
+        className={`flex-1 min-w-0 min-h-screen flex flex-col transition-all duration-200 ${
+          sidebarCollapsed ? 'md:pl-20' : 'md:pl-64 lg:pl-72'
+        }`}
+      >
+        <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 md:py-9">
           {statusMessage && (
             <div
               role="status"
               className={`mb-6 px-4 py-3 rounded-xl border text-sm ${
                 statusMessage.type === 'success'
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+                  ? 'bg-[#FFD600]/10 border-[#FFD600]/40 text-[#FFD600]'
+                  : 'bg-[#FF3333]/10 border-[#FF3333]/40 text-[#FF3333]'
               }`}
             >
               {statusMessage.text}
@@ -879,16 +1063,17 @@ export default function AdminDashboard() {
             <div
               role="region"
               aria-label="Demo mode notice"
-              className="mb-6 px-4 py-3 rounded-xl border border-amber-400/35 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-200"
+              className="mb-6 px-4 py-3 rounded-xl border border-[#FFD600]/45 bg-[#1B1B1B] flex flex-wrap items-center justify-between gap-3 text-xs text-[#FFFFFF]"
             >
               <span>
-                <strong>Demo Mode Active:</strong> Overview and Analytics are displaying temporary
-                mock data. Real Firebase CMS records are untouched.
+                <strong className="text-[#FFD600]">Demo Mode Active:</strong> Overview, charts,
+                pivot tables, and Digital Goal Watch are previewing temporary mock data. Real
+                Firebase records are untouched.
               </span>
               <button
                 type="button"
                 onClick={() => setDemoMode(false)}
-                className="px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 font-semibold text-amber-100 transition-colors cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#FF3333]/15 hover:bg-[#FF3333]/25 border border-[#FF3333]/40 font-semibold text-[#FFFFFF] transition-colors cursor-pointer"
               >
                 Exit Demo Mode
               </button>
@@ -912,30 +1097,14 @@ export default function AdminDashboard() {
                 />
               )}
 
-              {activeTab === 'analytics' && (
-                <AnalyticsCharts
-                  projects={overviewDataset.projects}
-                  skills={overviewDataset.skills}
-                  workingProjects={overviewDataset.workingProjects}
-                  progressItems={overviewDataset.progressItems}
-                  learningPaths={overviewDataset.learningPaths}
-                  techStackItems={overviewDataset.techStackItems}
-                  socialAccounts={overviewDataset.socialAccounts}
-                  socialPosts={overviewDataset.socialPosts}
-                  messages={overviewDataset.messages}
-                  analyticsRaw={overviewDataset.analyticsRaw}
-                  demoMode={demoMode}
-                />
-              )}
-
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <div className="mb-2">
                 <h2 className="text-2xl font-bold text-white tracking-tight">Profile Settings</h2>
-                <p className="text-sm text-[#9CA3AF]">Update presentation details, contact info, and social links.</p>
+                <p className="text-sm text-[#A3A3A3]">Update presentation details, contact info, and social links.</p>
               </div>
 
-              <form onSubmit={handleUpdateProfile} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-6">
+              <form onSubmit={handleUpdateProfile} className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="profile-name" className="block text-xs font-semibold text-white mb-1.5">Display Name</label>
@@ -1086,7 +1255,7 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 rounded-xl bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold hover:bg-[#C7FF66] text-sm disabled:opacity-40 transition-colors cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-[#FFD600] text-[#090909] font-semibold font-semibold hover:bg-[#FFE033] text-sm disabled:opacity-40 transition-colors cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Save Profile Changes'}
                   </button>
@@ -1099,10 +1268,10 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Skills Inventory</h2>
-                <p className="text-sm text-[#9CA3AF]">Add or remove technical skills and edit role-specific resume summaries.</p>
+                <p className="text-sm text-[#A3A3A3]">Add or remove technical skills and edit role-specific resume summaries.</p>
               </div>
 
-              <form onSubmit={handleAddSkill} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+              <form onSubmit={handleAddSkill} className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
                 <div className="sm:col-span-2">
                   <label htmlFor="skill-name" className="block text-xs font-semibold text-white mb-1.5">Skill Name</label>
                   <input
@@ -1134,24 +1303,24 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="w-full px-4 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="w-full px-4 py-2.5 bg-[#FFD600] text-[#090909] font-semibold font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Add Skill'}
                   </button>
                 </div>
               </form>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-white">Target Role Resume Summary</h3>
-                    <p className="text-xs text-[#9CA3AF]">Synced directly with the Resume Builder role selector.</p>
+                    <p className="text-xs text-[#A3A3A3]">Synced directly with the Resume Builder role selector.</p>
                   </div>
                   <select
                     aria-label="Target role for profile summary"
                     value={summaryRole}
                     onChange={(e) => setSummaryRole(e.target.value)}
-                    className="px-3 py-2 bg-[#12141C] text-xs text-white border border-white/10 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6C3BFF] font-semibold"
+                    className="px-3 py-2 bg-[#1B1B1B] text-xs text-white border border-[#303030] rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD600] font-semibold"
                   >
                     {SUPPORTED_ROLES.map((role) => (
                       <option key={role.id} value={role.id}>
@@ -1182,7 +1351,7 @@ export default function AdminDashboard() {
                     <button
                       type="submit"
                       disabled={actionLoading}
-                      className="px-5 py-2.5 rounded-xl bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold hover:bg-[#C7FF66] text-sm disabled:opacity-40 transition-colors cursor-pointer"
+                      className="px-5 py-2.5 rounded-xl bg-[#FFD600] text-[#090909] font-semibold font-semibold hover:bg-[#FFE033] text-sm disabled:opacity-40 transition-colors cursor-pointer"
                     >
                       {actionLoading ? 'Saving Summary...' : 'Save Profile Summary'}
                     </button>
@@ -1190,27 +1359,27 @@ export default function AdminDashboard() {
                 </form>
               </div>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6">
                 <h3 className="text-lg font-bold mb-4 text-white">Active Skills</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {data.skills && data.skills.length > 0 ? (
                     data.skills.map((skill) => (
-                      <div key={skill.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex justify-between items-center">
+                      <div key={skill.id} className="p-4 bg-[#090909] border border-[#303030] rounded-xl flex justify-between items-center">
                         <div>
                           <span className="font-semibold text-white block">{skill.name}</span>
-                          <span className="text-[10px] bg-[#F1EDFF] px-2 py-0.5 rounded uppercase tracking-wider font-bold text-[#B4FF39] mt-1 inline-block">{skill.category}</span>
+                          <span className="text-[10px] bg-[#FFD600]/15 px-2 py-0.5 rounded uppercase tracking-wider font-bold text-[#FFD600] mt-1 inline-block">{skill.category}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('skills', skill.id)}
-                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                          className="text-xs text-[#FF3333] hover:bg-[#FF3333]/20 bg-[#FF3333]/10 border border-[#FF3333]/35 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#9CA3AF] text-sm col-span-2 py-4">No skills added yet.</p>
+                    <p className="text-[#A3A3A3] text-sm col-span-2 py-4">No skills added yet.</p>
                   )}
                 </div>
               </div>
@@ -1221,10 +1390,10 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Project Showcases</h2>
-                <p className="text-sm text-[#9CA3AF]">Manage portfolio project records.</p>
+                <p className="text-sm text-[#A3A3A3]">Manage portfolio project records.</p>
               </div>
 
-              <form onSubmit={handleAddProject} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddProject} className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="project-title" className="block text-xs font-semibold text-white mb-1.5">Project Title</label>
@@ -1263,14 +1432,14 @@ export default function AdminDashboard() {
                 </div>
 
                 {editingProjectId && (
-                  <div className="flex items-center justify-between gap-3 rounded-xl bg-[#B4FF39]/10 border border-[#B4FF39]/30 px-4 py-2.5">
-                    <p className="text-xs font-semibold text-[#B4FF39]">
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FFD600]/15 border border-[#FFD600]/30 px-4 py-2.5">
+                    <p className="text-xs font-semibold text-[#FFD600]">
                       Editing project: {newProject.title || editingProjectId} (Update details or manage screenshots below)
                     </p>
                     <button
                       type="button"
                       onClick={resetProjectForm}
-                      className="text-xs text-white hover:text-[#B4FF39] underline cursor-pointer shrink-0"
+                      className="text-xs text-white hover:text-[#FFD600] underline cursor-pointer shrink-0"
                     >
                       Cancel Edit
                     </button>
@@ -1323,7 +1492,7 @@ export default function AdminDashboard() {
                     id="featured"
                     checked={newProject.featured}
                     onChange={(e) => setNewProject({ ...newProject, featured: e.target.checked })}
-                    className="w-4 h-4 rounded accent-[#6C3BFF] cursor-pointer"
+                    className="w-4 h-4 rounded accent-[#FFD600] cursor-pointer"
                   />
                   <label htmlFor="featured" className="text-xs font-medium text-white select-none cursor-pointer">
                     Mark as Featured Project
@@ -1334,40 +1503,40 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#FFD600] text-[#090909] font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
-                    Add Project
+                    {actionLoading ? 'Saving...' : editingProjectId ? 'Update Project' : 'Add Project'}
                   </button>
                 </div>
               </form>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6">
                 <h3 className="text-lg font-bold mb-4 text-white">Active Projects</h3>
                 <div className="grid gap-3">
                   {data.projects && data.projects.length > 0 ? (
                     data.projects.map((project) => (
-                      <div key={project.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
+                      <div key={project.id} className="p-4 bg-[#090909] border border-[#303030] rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-bold text-white text-base truncate">{project.title}</h4>
                             {project.featured && (
-                              <span className="text-[10px] tracking-wider uppercase font-bold bg-[#F1EDFF] text-[#B4FF39] px-2 py-0.5 rounded">
+                              <span className="text-[10px] tracking-wider uppercase font-bold bg-[#FFD600]/15 text-[#FFD600] px-2 py-0.5 rounded">
                                 Featured
                               </span>
                             )}
                             {(() => {
                               const imgs = parseProjectImages(project.images, project.image)
                               return imgs.length > 0 ? (
-                                <span className="text-[10px] tracking-wider uppercase font-mono bg-white/5 text-[#9CA3AF] border border-white/10 px-2 py-0.5 rounded">
+                                <span className="text-[10px] tracking-wider uppercase font-mono bg-white/5 text-[#A3A3A3] border border-[#303030] px-2 py-0.5 rounded">
                                   {imgs.length} {imgs.length === 1 ? 'image' : 'images'}
                                 </span>
                               ) : null
                             })()}
                           </div>
-                          <p className="text-xs text-[#9CA3AF] line-clamp-2 max-w-2xl">{project.description}</p>
+                          <p className="text-xs text-[#A3A3A3] line-clamp-2 max-w-2xl">{project.description}</p>
                           <div className="flex flex-wrap gap-1 pt-1.5">
                             {project.technologies.map((tech, idx) => (
-                              <span key={idx} className="text-[11px] bg-[#12141C] px-2 py-0.5 rounded text-[#9CA3AF] border border-white/10 font-mono">{tech}</span>
+                              <span key={idx} className="text-[11px] bg-[#1B1B1B] px-2 py-0.5 rounded text-[#A3A3A3] border border-[#303030] font-mono">{tech}</span>
                             ))}
                           </div>
                           {(() => {
@@ -1380,11 +1549,11 @@ export default function AdminDashboard() {
                                     src={img.url}
                                     alt={`${project.title} screenshot ${idx + 1}`}
                                     loading="lazy"
-                                    className="w-12 h-8 rounded object-cover border border-white/10 bg-[#12141C]"
+                                    className="w-12 h-8 rounded object-cover border border-[#303030] bg-[#1B1B1B]"
                                   />
                                 ))}
                                 {imgs.length > 6 && (
-                                  <span className="inline-flex items-center px-2 h-8 rounded bg-[#12141C] border border-white/10 text-[10px] text-[#9CA3AF]">
+                                  <span className="inline-flex items-center px-2 h-8 rounded bg-[#1B1B1B] border border-[#303030] text-[10px] text-[#A3A3A3]">
                                     +{imgs.length - 6}
                                   </span>
                                 )}
@@ -1396,14 +1565,14 @@ export default function AdminDashboard() {
                           <button
                             type="button"
                             onClick={() => startEditProject(project)}
-                            className="text-xs text-[#B4FF39] hover:bg-[#B4FF39]/20 bg-[#B4FF39]/10 border border-[#B4FF39]/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                            className="text-xs text-[#FFD600] hover:bg-[#FFD600]/20 bg-[#FFD600]/15 border border-[#FFD600]/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
                           >
                             Edit
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteProject(project)}
-                            className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
+                            className="text-xs text-[#FF3333] hover:bg-[#FF3333]/20 bg-[#FF3333]/10 border border-[#FF3333]/35 px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer"
                           >
                             Remove
                           </button>
@@ -1411,7 +1580,7 @@ export default function AdminDashboard() {
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#9CA3AF] text-sm py-4">No projects added yet.</p>
+                    <p className="text-[#A3A3A3] text-sm py-4">No projects added yet.</p>
                   )}
                 </div>
               </div>
@@ -1422,10 +1591,10 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Experience Desk</h2>
-                <p className="text-sm text-[#9CA3AF]">Manage work experience and internships synced with Portfolio &amp; Resume Builder.</p>
+                <p className="text-sm text-[#A3A3A3]">Manage work experience and internships synced with Portfolio &amp; Resume Builder.</p>
               </div>
 
-              <form onSubmit={handleAddExperience} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddExperience} className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="exp-role" className="block text-xs font-semibold text-white mb-1.5">Role / Position</label>
@@ -1494,37 +1663,37 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#FFD600] text-[#090909] font-semibold font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Add Experience Entry'}
                   </button>
                 </div>
               </form>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6">
                 <h3 className="text-lg font-bold mb-4 text-white">Active Experience Entries</h3>
                 <div className="grid gap-3">
                   {data.experience && data.experience.length > 0 ? (
                     data.experience.map((exp) => (
-                      <div key={exp.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
+                      <div key={exp.id} className="p-4 bg-[#090909] border border-[#303030] rounded-xl flex flex-col sm:flex-row justify-between items-start gap-4">
                         <div className="space-y-1 min-w-0">
                           <h4 className="font-bold text-white text-base">
                             {exp.role}{exp.company ? ` — ${exp.company}` : ''}
                           </h4>
-                          <p className="text-xs text-[#B4FF39] font-mono">{exp.duration}</p>
-                          <p className="text-xs text-[#9CA3AF] max-w-2xl">{exp.description}</p>
+                          <p className="text-xs text-[#FFD600] font-mono">{exp.duration}</p>
+                          <p className="text-xs text-[#A3A3A3] max-w-2xl">{exp.description}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('experience', exp.id)}
-                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
+                          className="text-xs text-[#FF3333] hover:bg-[#FF3333]/20 bg-[#FF3333]/10 border border-[#FF3333]/35 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#9CA3AF] text-sm py-4">No experience entries saved yet.</p>
+                    <p className="text-[#A3A3A3] text-sm py-4">No experience entries saved yet.</p>
                   )}
                 </div>
               </div>
@@ -1535,12 +1704,12 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Education Desk</h2>
-                <p className="text-sm text-[#9CA3AF]">Configure academic records.</p>
+                <p className="text-sm text-[#A3A3A3]">Configure academic records.</p>
               </div>
 
               <form onSubmit={handleUpdateEducation} className="space-y-6">
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#B4FF39]">10th Grade / Secondary School</h3>
+                <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#FFD600]">10th Grade / Secondary School</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                       <label htmlFor="edu-tenth-school" className="block text-xs font-semibold text-white mb-1.5">School Name</label>
@@ -1585,8 +1754,8 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#B4FF39]">Polytechnic / Diploma</h3>
+                <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#FFD600]">Polytechnic / Diploma</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
                       <label htmlFor="edu-diploma-inst" className="block text-xs font-semibold text-white mb-1.5">Institute Name</label>
@@ -1631,8 +1800,8 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
-                  <h3 className="text-base font-bold text-[#B4FF39]">Bachelor&apos;s Degree</h3>
+                <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-[#FFD600]">Bachelor&apos;s Degree</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div>
                       <label htmlFor="edu-bach-college" className="block text-xs font-semibold text-white mb-1.5">College / University</label>
@@ -1691,7 +1860,7 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-6 py-3 bg-[#B4FF39] hover:bg-[#C7FF66] font-semibold text-white text-sm rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
+                    className="px-6 py-3 bg-[#FFD600] hover:bg-[#FFE033] font-semibold text-[#090909] text-sm rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
                   >
                     {actionLoading ? 'Saving...' : 'Save Education Details'}
                   </button>
@@ -1704,10 +1873,10 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Certifications Log</h2>
-                <p className="text-sm text-[#9CA3AF]">Add and manage verified certifications.</p>
+                <p className="text-sm text-[#A3A3A3]">Add and manage verified certifications.</p>
               </div>
 
-              <form onSubmit={handleAddCertification} className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <form onSubmit={handleAddCertification} className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="cert-title" className="block text-xs font-semibold text-white mb-1.5">Certification Title</label>
@@ -1758,22 +1927,22 @@ export default function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                    className="px-5 py-2.5 bg-[#FFD600] text-[#090909] font-semibold font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                   >
                     Add Certification
                   </button>
                 </div>
               </form>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6">
                 <h3 className="text-lg font-bold mb-4 text-white">Active Certifications</h3>
                 <div className="grid gap-3">
                   {data.certifications && data.certifications.length > 0 ? (
                     data.certifications.map((cert) => (
-                      <div key={cert.id} className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                      <div key={cert.id} className="p-4 bg-[#090909] border border-[#303030] rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                         <div className="min-w-0">
                           <h4 className="font-bold text-white text-base truncate">{cert.title}</h4>
-                          <p className="text-xs text-[#9CA3AF] font-medium flex items-center gap-1.5 pt-0.5">
+                          <p className="text-xs text-[#A3A3A3] font-medium flex items-center gap-1.5 pt-0.5">
                             <span>{cert.issuer}</span>
                             <span className="w-1 h-1 rounded-full bg-[#CCCCCC]" />
                             <span>{cert.year}</span>
@@ -1783,7 +1952,7 @@ export default function AdminDashboard() {
                               href={cert.credentialUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs text-[#B4FF39] hover:underline block pt-1 truncate max-w-xl"
+                              className="text-xs text-[#FFD600] hover:underline block pt-1 truncate max-w-xl"
                             >
                               {cert.credentialUrl}
                             </a>
@@ -1792,14 +1961,14 @@ export default function AdminDashboard() {
                         <button
                           type="button"
                           onClick={() => handleDeleteItem('certifications', cert.id)}
-                          className="text-xs text-red-300 hover:bg-red-500/20 bg-red-500/10 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
+                          className="text-xs text-[#FF3333] hover:bg-[#FF3333]/20 bg-[#FF3333]/10 border border-[#FF3333]/35 px-3 py-1.5 rounded-lg font-medium transition-colors shrink-0 self-end sm:self-start cursor-pointer"
                         >
                           Remove
                         </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-[#9CA3AF] text-sm py-4">No active certifications populated.</p>
+                    <p className="text-[#A3A3A3] text-sm py-4">No active certifications populated.</p>
                   )}
                 </div>
               </div>
@@ -1813,14 +1982,14 @@ export default function AdminDashboard() {
                   <h2 className="text-2xl font-bold text-white tracking-tight">
                     Resume Management
                   </h2>
-                  <p className="text-sm text-[#9CA3AF]">
+                  <p className="text-sm text-[#A3A3A3]">
                     Tailor role-specific executive summaries used across the ATS and HR resume
                     exports.
                   </p>
                 </div>
                 <Link
                   href="/resume"
-                  className="px-5 py-2.5 bg-[#B4FF39] hover:bg-[#C7FF66] text-[#0A0B0F] font-semibold rounded-xl text-sm transition-colors"
+                  className="px-5 py-2.5 bg-[#FFD600] hover:bg-[#FFE033] text-[#090909] font-semibold rounded-xl text-sm transition-colors"
                 >
                   Open Live Resume Builder ↗
                 </Link>
@@ -1828,7 +1997,7 @@ export default function AdminDashboard() {
 
               <form
                 onSubmit={handleSaveProfileSummary}
-                className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-5"
+                className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-5"
               >
                 <div>
                   <label
@@ -1872,7 +2041,7 @@ export default function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="px-5 py-2.5 bg-[#B4FF39] text-[#0A0B0F] font-semibold rounded-xl hover:bg-[#C7FF66] transition-colors text-sm disabled:opacity-40 cursor-pointer"
+                  className="px-5 py-2.5 bg-[#FFD600] text-[#090909] font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
                 >
                   Save Resume Summary
                 </button>
@@ -1891,19 +2060,19 @@ export default function AdminDashboard() {
                   <h2 className="text-2xl font-bold text-white tracking-tight">
                     Learning Management
                   </h2>
-                  <p className="text-sm text-[#9CA3AF]">
+                  <p className="text-sm text-[#A3A3A3]">
                     Manage public learning milestones and structured portfolio learning roadmaps.
                   </p>
                 </div>
 
-                <div className="inline-flex rounded-xl border border-white/10 bg-[#12141C] p-1">
+                <div className="inline-flex rounded-xl border border-[#303030] bg-[#1B1B1B] p-1">
                   <button
                     type="button"
                     onClick={() => setLearningSubTab('progress')}
                     className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       learningSubTab === 'progress'
-                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
-                        : 'text-[#9CA3AF] hover:text-white'
+                        ? 'bg-[#FFD600] text-[#090909]'
+                        : 'text-[#A3A3A3] hover:text-white'
                     }`}
                   >
                     My Progress ({progressItems.length})
@@ -1913,8 +2082,8 @@ export default function AdminDashboard() {
                     onClick={() => setLearningSubTab('roadmaps')}
                     className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                       learningSubTab === 'roadmaps'
-                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
-                        : 'text-[#9CA3AF] hover:text-white'
+                        ? 'bg-[#FFD600] text-[#090909]'
+                        : 'text-[#A3A3A3] hover:text-white'
                     }`}
                   >
                     Learning Roadmaps ({learningPaths.length})
@@ -1934,7 +2103,7 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Working Projects</h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Manage Landing Page Projects (L→R marquee) and Product &amp; Service-Based
                   Projects (R→L marquee).
                 </p>
@@ -1949,7 +2118,7 @@ export default function AdminDashboard() {
                 <h2 className="text-2xl font-bold text-white tracking-tight">
                   English Speaking Practice (Private)
                 </h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Private interview speaking workspace with browser voice recording and authenticated
                   storage.
                 </p>
@@ -1968,7 +2137,7 @@ export default function AdminDashboard() {
                 <h2 className="text-2xl font-bold text-white tracking-tight">
                   Tech Stack Management
                 </h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Curate categorized Frontend, Backend, Database, and CS Fundamentals skills with
                   real levels and resources.
                 </p>
@@ -1983,7 +2152,7 @@ export default function AdminDashboard() {
                 <h2 className="text-2xl font-bold text-white tracking-tight">
                   Social Media Management
                 </h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Manage Instagram, Facebook, and Pinterest accounts, manual growth stats, and
                   content calendar ideas.
                 </p>
@@ -2000,31 +2169,31 @@ export default function AdminDashboard() {
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">Admin Settings</h2>
-                <p className="text-sm text-[#9CA3AF]">
+                <p className="text-sm text-[#A3A3A3]">
                   Active Firebase session diagnostics and environment isolation details.
                 </p>
               </div>
 
-              <div className="bg-[#12141C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <div className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
-                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Signed-In Admin</p>
+                  <div className="rounded-xl border border-[#303030] bg-[#090909] p-4">
+                    <p className="text-xs font-mono text-[#A3A3A3] uppercase">Signed-In Admin</p>
                     <p className="font-semibold text-white mt-1 break-all">
                       {user.email || 'Unknown'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
-                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Verified UID</p>
-                    <p className="font-mono text-xs text-[#B4FF39] mt-1 break-all">{user.uid}</p>
+                  <div className="rounded-xl border border-[#303030] bg-[#090909] p-4">
+                    <p className="text-xs font-mono text-[#A3A3A3] uppercase">Verified UID</p>
+                    <p className="font-mono text-xs text-[#FFD600] mt-1 break-all">{user.uid}</p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
-                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">Firebase Project</p>
+                  <div className="rounded-xl border border-[#303030] bg-[#090909] p-4">
+                    <p className="text-xs font-mono text-[#A3A3A3] uppercase">Firebase Project</p>
                     <p className="font-mono text-xs text-white mt-1">
                       {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'Not configured'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-[#0A0B0F] p-4">
-                    <p className="text-xs font-mono text-[#9CA3AF] uppercase">
+                  <div className="rounded-xl border border-[#303030] bg-[#090909] p-4">
+                    <p className="text-xs font-mono text-[#A3A3A3] uppercase">
                       Environment Separation
                     </p>
                     <p className="text-xs text-[#D1D5DB] mt-1">

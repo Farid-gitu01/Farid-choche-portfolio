@@ -190,6 +190,7 @@ export function LearningHistorySection({
                 { id: 'topic', label: 'Topics' },
                 { id: 'daily_target', label: 'Daily Targets' },
                 { id: 'assignment', label: 'Assignments' },
+                { id: 'practice', label: 'Practice' },
                 { id: 'project', label: 'Projects' },
                 { id: 'milestone', label: 'Milestones' },
                 { id: 'session', label: 'Sessions' },

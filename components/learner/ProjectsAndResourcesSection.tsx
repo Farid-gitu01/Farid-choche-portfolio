@@ -104,13 +104,13 @@ export function ProjectTrackingSection({
         status,
         description: description.trim(),
         technologies,
-        githubUrl: githubUrl.trim() || undefined,
-        liveUrl: liveUrl.trim() || undefined,
-        targetDate: targetDate || undefined,
         milestones: existing?.milestones ?? [],
         notes: notes.trim(),
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
+        ...(githubUrl.trim() ? { githubUrl: githubUrl.trim() } : {}),
+        ...(liveUrl.trim() ? { liveUrl: liveUrl.trim() } : {}),
+        ...(targetDate ? { targetDate } : {}),
       }
       await onSaveProject(entry, !editingId, justCompleted)
       resetForm()

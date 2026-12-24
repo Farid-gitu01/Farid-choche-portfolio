@@ -206,6 +206,12 @@ export function OverviewSection({
       onClick: () => onNavigate('assignments'),
     },
     {
+      id: 'practice',
+      label: 'Practice',
+      icon: <Flame className="w-3.5 h-3.5" />,
+      onClick: () => onNavigate('practice'),
+    },
+    {
       id: 'syllabus',
       label: 'Syllabus',
       icon: <FolderTree className="w-3.5 h-3.5" />,

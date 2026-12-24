@@ -39,29 +39,35 @@ export default function LearningAreaSection() {
   }, [])
 
   return (
-    <section id="learning-area" className="bg-[#0A0B0F] py-20 lg:py-24 border-t border-white/10">
+    <section id="learning-area" className="bg-[#0B0B0B] py-20 lg:py-24 border-t border-white/[0.08]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="space-y-2 max-w-2xl mb-10">
-            <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
-              Structured Roadmaps
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#FFD600]">
+                Structured Roadmaps
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-px w-16 bg-gradient-to-r from-[#FFD600]/75 to-transparent"
+              />
+            </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              Learning Area
+              Learning <span className="text-[#FFD600]">Area</span>
             </h2>
-            <p className="text-base text-[#9CA3AF]">
+            <p className="text-base text-[#A3A3A3]">
               Modular learning paths with verified topic progress, core objectives, and curated
               technical study resources.
             </p>
           </div>
 
           {loading ? (
-            <div className="py-10 text-center text-sm text-[#9CA3AF]">
+            <div className="py-10 text-center text-sm text-[#A3A3A3]">
               Loading learning roadmaps...
             </div>
           ) : paths.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#12141C] p-8 text-center">
-              <p className="text-sm text-[#9CA3AF]">
+            <div className="rounded-2xl border border-white/10 bg-[#121212] p-8 text-center">
+              <p className="text-sm text-[#A3A3A3]">
                 No public learning roadmaps have been published yet.
               </p>
             </div>
@@ -72,39 +78,39 @@ export default function LearningAreaSection() {
                 return (
                   <article
                     key={path.id}
-                    className="rounded-2xl border border-white/10 bg-[#12141C] overflow-hidden"
+                    className="rounded-2xl border border-white/10 bg-[#121212] overflow-hidden yellow-card-interactive"
                   >
                     <div className="p-6 space-y-4">
                       <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="space-y-1.5 max-w-2xl">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#B4FF39]/10 text-[#B4FF39] text-xs font-mono font-semibold">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFD600]/10 border border-[#FFD600]/25 text-[#FFD600] text-xs font-mono font-semibold">
                               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                               {path.difficulty}
                             </span>
                             {path.targetDate && (
-                              <span className="text-xs text-[#9CA3AF]">
+                              <span className="text-xs text-[#A3A3A3]">
                                 Target: {path.targetDate}
                               </span>
                             )}
                           </div>
                           <h3 className="text-xl font-bold text-white">{path.subject}</h3>
                           {path.description && (
-                            <p className="text-sm text-[#9CA3AF] leading-relaxed">
+                            <p className="text-sm text-[#A3A3A3] leading-relaxed">
                               {path.description}
                             </p>
                           )}
                         </div>
 
                         <div className="flex flex-col items-end gap-2 shrink-0">
-                          <span className="text-sm font-mono font-bold text-white">
+                          <span className="text-sm font-mono font-bold text-[#FFD600]">
                             {path.completedTopics}/{path.totalTopics} topics ({path.progressPct}%)
                           </span>
                           <button
                             type="button"
                             onClick={() => setExpandedId(isOpen ? null : path.id)}
                             aria-expanded={isOpen}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-[#181B25] hover:border-[#B4FF39]/40 text-xs font-semibold text-white cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/10 bg-[#1B1B1B] hover:border-[#FFD600]/45 hover:text-[#FFD600] text-xs font-semibold text-white transition-colors cursor-pointer"
                           >
                             {isOpen ? (
                               <>
@@ -123,7 +129,7 @@ export default function LearningAreaSection() {
 
                       <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
                         <div
-                          className="h-full bg-[#B4FF39] transition-all duration-300"
+                          className="h-full bg-[#FFD600] transition-all duration-300"
                           style={{ width: `${path.progressPct}%` }}
                         />
                       </div>
@@ -133,7 +139,7 @@ export default function LearningAreaSection() {
                           {path.objectives.map((obj, idx) => (
                             <span
                               key={idx}
-                              className="px-3 py-1 rounded-full bg-[#181B25] border border-white/10 text-xs text-[#D1D5DB]"
+                              className="px-3 py-1 rounded-full bg-[#1B1B1B] border border-white/10 text-xs text-[#D4D4D8]"
                             >
                               {obj}
                             </span>
@@ -143,33 +149,33 @@ export default function LearningAreaSection() {
                     </div>
 
                     {isOpen && path.modules.length > 0 && (
-                      <div className="border-t border-white/10 bg-[#0E1017] p-6 space-y-4">
+                      <div className="border-t border-white/10 bg-[#0C0C0C] p-6 space-y-4">
                         {path.modules.map((mod, mIdx) => (
                           <div
                             key={mod.id}
-                            className="rounded-xl border border-white/10 bg-[#12141C] p-4 space-y-3"
+                            className="rounded-xl border border-white/10 bg-[#121212] p-4 space-y-3"
                           >
                             <h4 className="text-sm font-bold text-white">
                               Module {mIdx + 1}: {mod.title}
                             </h4>
                             {mod.topics.length === 0 ? (
-                              <p className="text-xs text-[#9CA3AF]">No topics listed yet.</p>
+                              <p className="text-xs text-[#A3A3A3]">No topics listed yet.</p>
                             ) : (
                               <div className="space-y-2.5">
                                 {mod.topics.map((topic) => (
                                   <div
                                     key={topic.id}
-                                    className="rounded-lg border border-white/10 bg-[#181B25] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                    className="rounded-lg border border-white/10 bg-[#1B1B1B] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                                   >
                                     <div className="flex items-start gap-2.5">
                                       {topic.completed ? (
                                         <CheckCircle2
-                                          className="w-4 h-4 text-[#B4FF39] mt-0.5 shrink-0"
+                                          className="w-4 h-4 text-[#FFD600] mt-0.5 shrink-0"
                                           aria-hidden="true"
                                         />
                                       ) : (
                                         <Circle
-                                          className="w-4 h-4 text-[#9CA3AF] mt-0.5 shrink-0"
+                                          className="w-4 h-4 text-[#A3A3A3] mt-0.5 shrink-0"
                                           aria-hidden="true"
                                         />
                                       )}
@@ -178,7 +184,7 @@ export default function LearningAreaSection() {
                                           {topic.title}
                                         </p>
                                         {topic.tasksTotal > 0 && (
-                                          <p className="text-xs text-[#9CA3AF]">
+                                          <p className="text-xs text-[#A3A3A3]">
                                             Tasks: {topic.tasksCompleted}/{topic.tasksTotal}
                                           </p>
                                         )}
@@ -193,7 +199,7 @@ export default function LearningAreaSection() {
                                             href={res.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0A0B0F] border border-white/10 text-xs font-medium text-[#B4FF39] hover:underline"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#090909] border border-white/10 text-xs font-medium text-[#FFD600] hover:underline"
                                           >
                                             {res.title}
                                             <ExternalLink className="w-3 h-3" aria-hidden="true" />

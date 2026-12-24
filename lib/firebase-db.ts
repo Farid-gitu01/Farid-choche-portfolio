@@ -50,6 +50,28 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown database error'
 }
 
+/**
+ * Recursively omit own properties whose value is `undefined` before writing to Firebase RTDB.
+ * Preserves explicit `null` values (used by `db.update` / `db.set` to delete keys) and valid primitives.
+ */
+export function sanitizeFirebasePayload<T>(value: T): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => sanitizeFirebasePayload(item)) as unknown as T
+  }
+  const clean: Record<string, unknown> = {}
+  for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+    if (val !== undefined) {
+      clean[key] = sanitizeFirebasePayload(val)
+    }
+  }
+  return clean as T
+}
+
 function ensureAuthStateResetListener() {
   if (authResetListenerAttached || !auth || typeof window === 'undefined') return
   authResetListenerAttached = true
@@ -105,8 +127,9 @@ export const db = {
       throw new Error('Firebase database not initialized')
     }
     try {
-      await firebaseSet(ref(database, path), data)
-      return data
+      const sanitized = sanitizeFirebasePayload(data)
+      await firebaseSet(ref(database, path), sanitized)
+      return sanitized
     } catch (error: unknown) {
       throw new Error(`Failed to create data at ${path}: ${getErrorMessage(error)}`)
     }
@@ -117,8 +140,9 @@ export const db = {
       throw new Error('Firebase database not initialized')
     }
     try {
-      await update(ref(database, path), data)
-      return data
+      const sanitized = sanitizeFirebasePayload(data)
+      await update(ref(database, path), sanitized)
+      return sanitized
     } catch (error: unknown) {
       throw new Error(`Failed to update data at ${path}: ${getErrorMessage(error)}`)
     }
@@ -143,10 +167,11 @@ export const db = {
     try {
       if (data === null) {
         await remove(ref(database, path))
-      } else {
-        await firebaseSet(ref(database, path), data)
+        return null
       }
-      return data
+      const sanitized = sanitizeFirebasePayload(data)
+      await firebaseSet(ref(database, path), sanitized)
+      return sanitized
     } catch (error: unknown) {
       throw new Error(`Failed to set data at ${path}: ${getErrorMessage(error)}`)
     }

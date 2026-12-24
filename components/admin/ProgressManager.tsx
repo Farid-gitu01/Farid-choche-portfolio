@@ -182,7 +182,7 @@ export default function ProgressManager({
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-white tracking-tight">My Progress Management</h2>
-        <p className="text-sm text-[#9CA3AF]">
+        <p className="text-sm text-[#A3A3A3]">
           Track technologies, learning tasks, skill levels, and choose what appears publicly.
         </p>
       </div>
@@ -378,7 +378,7 @@ export default function ProgressManager({
             type="checkbox"
             checked={form.isPublic}
             onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-            className="w-4 h-4 accent-[#6C3BFF] cursor-pointer"
+            className="w-4 h-4 accent-[#FFD600] cursor-pointer"
           />
           <label htmlFor="prog-public" className="text-xs font-medium text-white cursor-pointer">
             Visible on public portfolio (&ldquo;My Progress&rdquo; section)
@@ -401,8 +401,8 @@ export default function ProgressManager({
                 onClick={() => setFilterTech(cat)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   filterTech === cat
-                    ? 'bg-[#B4FF39] text-white'
-                    : 'bg-[#0A0B0F] text-[#9CA3AF] border border-white/10'
+                    ? 'bg-[#FFD600] text-[#090909]'
+                    : 'bg-[#090909] text-[#A3A3A3] border border-[#303030]'
                 }`}
               >
                 {cat === 'all' ? 'All Categories' : cat}
@@ -413,27 +413,27 @@ export default function ProgressManager({
 
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <p className="text-sm text-[#9CA3AF] py-4">No learning goals recorded yet.</p>
+            <p className="text-sm text-[#A3A3A3] py-4">No learning goals recorded yet.</p>
           ) : (
             filtered.map((item) => (
               <div
                 key={item.id}
-                className="p-4 bg-[#0A0B0F] border border-white/10 rounded-xl flex flex-col sm:flex-row justify-between gap-4"
+                className="p-4 bg-[#090909] border border-[#303030] rounded-xl flex flex-col sm:flex-row justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-[#B4FF39] bg-[#F1EDFF] px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-bold text-[#FFD600] bg-[#FFD600]/15 px-2.5 py-0.5 rounded">
                       {item.technology}
                     </span>
-                    <span className="text-xs font-medium text-white bg-[#181B25] border border-white/10 px-2 py-0.5 rounded">
+                    <span className="text-xs font-medium text-white bg-[#242424] border border-[#303030] px-2 py-0.5 rounded">
                       {item.status} · {item.progressPct}%
                     </span>
-                    <span className="text-xs text-[#9CA3AF]">Level: {item.skillLevel}</span>
+                    <span className="text-xs text-[#A3A3A3]">Level: {item.skillLevel}</span>
                     <VisibilityBadge isPublic={item.isPublic} />
                   </div>
                   <h4 className="font-bold text-white text-base">{item.taskTitle}</h4>
                   {item.description && (
-                    <p className="text-xs text-[#9CA3AF]">{item.description}</p>
+                    <p className="text-xs text-[#A3A3A3]">{item.description}</p>
                   )}
                 </div>
 

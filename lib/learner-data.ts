@@ -252,14 +252,24 @@ export type AssignmentTrack =
   | 'Frontend'
   | 'Backend'
   | 'CS Fundamentals'
+  | 'OOP'
+  | 'DBMS'
+  | 'OS'
+  | 'Computer Networks'
+  | 'System Design'
   | 'General'
+
+export type AssignmentPriority = 'Low' | 'Medium' | 'High'
 
 export interface LearnerAssignment {
   id: string
   title: string
+  description?: string
   track: AssignmentTrack
+  subject?: string
   kind: 'Assignment' | 'Coding Practice' | 'Quiz' | 'Revision'
   difficulty: DifficultyLevel
+  priority?: AssignmentPriority
   status: 'Pending' | 'In Progress' | 'Completed'
   dueDate?: string
   platform?: string
@@ -267,6 +277,34 @@ export interface LearnerAssignment {
   notes: string
   linkedPathId?: string
   linkedModuleId?: string
+  linkedModuleTitle?: string
+  completedAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type LearnerPracticeCategory =
+  | 'Coding Practice'
+  | 'DSA Problem'
+  | 'UI Drill'
+  | 'System Design'
+  | 'Debugging'
+  | 'Quiz'
+  | 'Revision'
+
+export interface LearnerPracticeRecord {
+  id: string
+  title: string
+  description: string
+  category: LearnerPracticeCategory
+  subject: string
+  practiceDate: string
+  durationMinutes?: number
+  difficulty: DifficultyLevel
+  status: 'Planned' | 'Practicing' | 'Completed'
+  platform?: string
+  problemUrl?: string
+  notes: string
   completedAt?: string
   createdAt: string
   updatedAt: string
@@ -321,6 +359,7 @@ export type LearnerHistoryKind =
   | 'task'
   | 'daily_target'
   | 'assignment'
+  | 'practice'
   | 'project'
   | 'milestone'
   | 'session'
@@ -920,6 +959,11 @@ export function parseLearnerAssignments(raw: unknown): LearnerAssignment[] {
     'Frontend',
     'Backend',
     'CS Fundamentals',
+    'OOP',
+    'DBMS',
+    'OS',
+    'Computer Networks',
+    'System Design',
     'General',
   ]
   return parseRecordMap<LearnerAssignment>(raw, (id, val) => {
@@ -933,26 +977,106 @@ export function parseLearnerAssignments(raw: unknown): LearnerAssignment[] {
         : 'Assignment'
     const difficulty: DifficultyLevel =
       val.difficulty === 'Easy' || val.difficulty === 'Hard' ? val.difficulty : 'Medium'
+    const priority: AssignmentPriority =
+      val.priority === 'High' || val.priority === 'Low' ? val.priority : 'Medium'
     const status =
       val.status === 'In Progress' || val.status === 'Completed' ? val.status : 'Pending'
-    return {
+    const out: LearnerAssignment = {
       id,
       title: val.title,
       track,
       kind,
       difficulty,
+      priority,
       status,
-      dueDate: typeof val.dueDate === 'string' && val.dueDate ? val.dueDate : undefined,
-      platform: typeof val.platform === 'string' && val.platform ? val.platform : undefined,
-      problemUrl: typeof val.problemUrl === 'string' && val.problemUrl ? val.problemUrl : undefined,
       notes: String(val.notes || ''),
-      linkedPathId: typeof val.linkedPathId === 'string' ? val.linkedPathId : undefined,
-      linkedModuleId: typeof val.linkedModuleId === 'string' ? val.linkedModuleId : undefined,
-      completedAt: typeof val.completedAt === 'string' ? val.completedAt : undefined,
       createdAt: String(val.createdAt || ''),
       updatedAt: String(val.updatedAt || ''),
     }
+    if (typeof val.description === 'string' && val.description) out.description = val.description
+    if (typeof val.subject === 'string' && val.subject) out.subject = val.subject
+    if (typeof val.dueDate === 'string' && val.dueDate) out.dueDate = val.dueDate
+    if (typeof val.platform === 'string' && val.platform) out.platform = val.platform
+    if (typeof val.problemUrl === 'string' && val.problemUrl) out.problemUrl = val.problemUrl
+    if (typeof val.linkedPathId === 'string' && val.linkedPathId) out.linkedPathId = val.linkedPathId
+    if (typeof val.linkedModuleId === 'string' && val.linkedModuleId) out.linkedModuleId = val.linkedModuleId
+    if (typeof val.linkedModuleTitle === 'string' && val.linkedModuleTitle) {
+      out.linkedModuleTitle = val.linkedModuleTitle
+    }
+    if (status === 'Completed' && typeof val.completedAt === 'string' && val.completedAt) {
+      out.completedAt = val.completedAt
+    }
+    return out
   }).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+}
+
+export function parseLearnerPracticeRecords(raw: unknown): LearnerPracticeRecord[] {
+  const validCategories: LearnerPracticeCategory[] = [
+    'Coding Practice',
+    'DSA Problem',
+    'UI Drill',
+    'System Design',
+    'Debugging',
+    'Quiz',
+    'Revision',
+  ]
+  return parseRecordMap<LearnerPracticeRecord>(raw, (id, val) => {
+    if (typeof val.title !== 'string' || !val.title.trim()) return null
+    const category = validCategories.includes(val.category as LearnerPracticeCategory)
+      ? (val.category as LearnerPracticeCategory)
+      : 'Coding Practice'
+    const difficulty: DifficultyLevel =
+      val.difficulty === 'Easy' || val.difficulty === 'Hard' ? val.difficulty : 'Medium'
+    const status =
+      val.status === 'Practicing' || val.status === 'Completed' ? val.status : 'Planned'
+    const out: LearnerPracticeRecord = {
+      id,
+      title: val.title,
+      description: String(val.description || ''),
+      category,
+      subject: String(val.subject || 'DSA'),
+      practiceDate: String(val.practiceDate || getTodayDateKey()),
+      difficulty,
+      status,
+      notes: String(val.notes || ''),
+      createdAt: String(val.createdAt || ''),
+      updatedAt: String(val.updatedAt || ''),
+    }
+    if (typeof val.durationMinutes === 'number' && val.durationMinutes > 0) {
+      out.durationMinutes = val.durationMinutes
+    }
+    if (typeof val.platform === 'string' && val.platform) out.platform = val.platform
+    if (typeof val.problemUrl === 'string' && val.problemUrl) out.problemUrl = val.problemUrl
+    if (status === 'Completed' && typeof val.completedAt === 'string' && val.completedAt) {
+      out.completedAt = val.completedAt
+    }
+    return out
+  }).sort((a, b) => b.practiceDate.localeCompare(a.practiceDate) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+}
+
+export function computePracticeStats(records: LearnerPracticeRecord[]) {
+  const total = records.length
+  const completed = records.filter((r) => r.status === 'Completed').length
+  const practicing = records.filter((r) => r.status === 'Practicing').length
+  const planned = records.filter((r) => r.status === 'Planned').length
+  const totalMinutes = records.reduce((sum, r) => sum + (r.durationMinutes || 0), 0)
+  const completedMinutes = records
+    .filter((r) => r.status === 'Completed')
+    .reduce((sum, r) => sum + (r.durationMinutes || 0), 0)
+  const activeDays = new Set(
+    records.filter((r) => r.practiceDate && (r.status === 'Completed' || r.status === 'Practicing')).map((r) => r.practiceDate)
+  ).size
+  const completionPct = total > 0 ? Math.round((completed / total) * 100) : 0
+  return {
+    total,
+    completed,
+    practicing,
+    planned,
+    totalMinutes,
+    completedMinutes,
+    activeDays,
+    completionPct,
+  }
 }
 
 export function parseLearnerProjects(raw: unknown): LearnerProject[] {
@@ -1041,6 +1165,7 @@ export function parseLearnerHistory(raw: unknown): LearnerHistoryEntry[] {
     'task',
     'daily_target',
     'assignment',
+    'practice',
     'project',
     'milestone',
     'session',

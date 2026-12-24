@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   Code2,
   Cpu,
+  Flame,
   FolderGit2,
   FolderTree,
   History,
@@ -30,6 +31,7 @@ export type LearnerTab =
   | 'topics'
   | 'daily'
   | 'assignments'
+  | 'practice'
   | 'projects'
   | 'resources'
   | 'analytics'
@@ -100,7 +102,8 @@ export function LearnerSidebar({
           icon: <CalendarCheck className="w-4 h-4" />,
           badge: todayPendingCount > 0 ? String(todayPendingCount) : undefined,
         },
-        { id: 'assignments', label: 'Assignments & Practice', icon: <ListChecks className="w-4 h-4" /> },
+        { id: 'assignments', label: 'Assignments', icon: <ListChecks className="w-4 h-4" /> },
+        { id: 'practice', label: 'Practice', icon: <Flame className="w-4 h-4" /> },
         { id: 'projects', label: 'Project Tracking', icon: <FolderGit2 className="w-4 h-4" /> },
         { id: 'resources', label: 'Resources & Notes', icon: <Link2 className="w-4 h-4" /> },
       ],

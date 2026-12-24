@@ -74,14 +74,14 @@ export default function AdminProfileIcon() {
         disabled={loading}
         aria-label={label}
         title={label}
-        className="relative p-2 rounded-xl border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        className="relative p-2 rounded-xl border border-white/10 bg-[#141414] hover:border-[#FFD600]/45 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         <UserCircle
           size={20}
-          className={`${resolvedRole ? 'text-[#B4FF39]' : 'text-[#9CA3AF] hover:text-white'} transition-colors`}
+          className={`${resolvedRole ? 'text-[#FFD600]' : 'text-[#A3A3A3] hover:text-white'} transition-colors`}
         />
         {resolvedRole && (
-          <span className="absolute top-1 right-1 w-2 h-2 bg-[#B4FF39] rounded-full shadow-[0_0_8px_#B4FF39]" />
+          <span className="absolute top-1 right-1 w-2 h-2 bg-[#FFD600] rounded-full shadow-[0_0_8px_#FFD600]" />
         )}
       </button>
     </div>

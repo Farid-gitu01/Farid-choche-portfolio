@@ -107,6 +107,32 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 60px -24px rgba(180, 255, 57, 0.16);
 }
 
+.bg-obsidian-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.yellow-glow-surface {
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 0, 0.12),
+    0 24px 64px -26px rgba(255, 214, 0, 0.22);
+}
+
+.yellow-card-interactive {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.yellow-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 214, 0, 0.45);
+  box-shadow: 0 16px 40px -22px rgba(255, 214, 0, 0.28);
+}
+
 /* Continuous seamless marquee rows for Working Projects */
 @keyframes marquee-ltr {
   0% {

@@ -31,10 +31,10 @@ function WorkingProjectCard({
   const currentUrl = images[safeIndex]?.url
 
   return (
-    <article className="w-[290px] sm:w-[350px] shrink-0 rounded-2xl border border-white/10 bg-[#12141C] overflow-hidden flex flex-col justify-between hover:border-[#B4FF39]/40 transition-colors">
+    <article className="w-[290px] sm:w-[350px] shrink-0 rounded-2xl border border-white/10 bg-[#121212] overflow-hidden flex flex-col justify-between yellow-card-interactive">
       <div>
         {currentUrl ? (
-          <div className="relative aspect-[16/9] w-full bg-[#181B25] border-b border-white/10 overflow-hidden">
+          <div className="relative aspect-[16/9] w-full bg-[#1A1A1A] border-b border-white/10 overflow-hidden">
             <img
               src={currentUrl}
               alt={
@@ -47,7 +47,7 @@ function WorkingProjectCard({
             />
             {images.length > 1 && (
               <>
-                <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-mono text-white">
+                <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 border border-white/15 text-[10px] font-mono text-white">
                   {safeIndex + 1} / {images.length}
                 </span>
                 {interactive && (
@@ -58,7 +58,7 @@ function WorkingProjectCard({
                         setActiveIndex((prev) => (prev - 1 + images.length) % images.length)
                       }
                       aria-label={`Previous screenshot for ${item.title}`}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer"
+                      className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 hover:border-[#FFD600]/60 text-white inline-flex items-center justify-center cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
@@ -66,7 +66,7 @@ function WorkingProjectCard({
                       type="button"
                       onClick={() => setActiveIndex((prev) => (prev + 1) % images.length)}
                       aria-label={`Next screenshot for ${item.title}`}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 border border-white/15 text-white inline-flex items-center justify-center cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 hover:border-[#FFD600]/60 text-white inline-flex items-center justify-center cursor-pointer"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
@@ -76,11 +76,11 @@ function WorkingProjectCard({
             )}
           </div>
         ) : (
-          <div className="h-24 w-full bg-[#181B25] border-b border-white/10 px-5 flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-wider text-[#B4FF39]">
+          <div className="h-24 w-full bg-[#1A1A1A] border-b border-white/10 px-5 flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#FFD600]">
               {item.category === 'landing_page' ? 'Landing Page' : 'Product / Service'}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#0A0B0F] border border-white/10 text-xs font-medium text-[#D1D5DB]">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#090909] border border-white/10 text-xs font-medium text-[#D4D4D8]">
               {item.status}
             </span>
           </div>
@@ -90,7 +90,7 @@ function WorkingProjectCard({
           <div className="flex items-start justify-between gap-2">
             <h4 className="text-base font-bold text-white leading-snug">{item.title}</h4>
             {item.featured && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B4FF39]/10 text-[#B4FF39] text-[11px] font-semibold shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFD600]/10 border border-[#FFD600]/25 text-[#FFD600] text-[11px] font-semibold shrink-0">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 Featured
               </span>
@@ -98,13 +98,13 @@ function WorkingProjectCard({
           </div>
 
           {currentUrl && (
-            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#181B25] border border-white/10 text-xs font-medium text-[#D1D5DB]">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#1B1B1B] border border-white/10 text-xs font-medium text-[#D4D4D8]">
               {item.status}
             </span>
           )}
 
           {item.description && (
-            <p className="text-sm text-[#9CA3AF] line-clamp-3 leading-relaxed">
+            <p className="text-sm text-[#A3A3A3] line-clamp-3 leading-relaxed">
               {item.description}
             </p>
           )}
@@ -114,7 +114,7 @@ function WorkingProjectCard({
               {item.technologies.slice(0, 5).map((tech) => (
                 <span
                   key={tech}
-                  className="px-2.5 py-0.5 rounded-md bg-[#181B25] border border-white/10 text-xs text-[#D1D5DB]"
+                  className="px-2.5 py-0.5 rounded-md bg-[#1B1B1B] border border-white/10 text-xs text-[#D4D4D8]"
                 >
                   {tech}
                 </span>
@@ -132,7 +132,7 @@ function WorkingProjectCard({
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={interactive ? undefined : -1}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4FF39] hover:text-[#C7FF66]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFD600] hover:text-[#FFE033]"
             >
               Live Demo
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -144,7 +144,7 @@ function WorkingProjectCard({
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={interactive ? undefined : -1}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3A3A3] hover:text-white"
             >
               <GitHubIcon className="w-3.5 h-3.5" />
               GitHub
@@ -178,16 +178,16 @@ function MarqueeCategoryRow({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-lg sm:text-xl font-bold text-white">{title}</h3>
-          <p className="text-xs sm:text-sm text-[#9CA3AF]">{subtitle}</p>
+          <p className="text-xs sm:text-sm text-[#A3A3A3]">{subtitle}</p>
         </div>
-        <span className="px-3 py-1 rounded-full bg-[#12141C] border border-white/10 text-xs font-mono text-[#9CA3AF]">
+        <span className="px-3 py-1 rounded-full bg-[#121212] border border-white/10 text-xs font-mono text-[#A3A3A3]">
           {items.length} {items.length === 1 ? 'project' : 'projects'}
         </span>
       </div>
 
       {items.length === 0 ? (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-white/10 bg-[#12141C] p-6 text-sm text-[#9CA3AF]">
+          <div className="rounded-2xl border border-white/10 bg-[#121212] p-6 text-sm text-[#A3A3A3]">
             {emptyLabel}
           </div>
         </div>
@@ -268,18 +268,24 @@ export default function WorkingProjectsSection() {
   return (
     <section
       id="working-projects"
-      className="bg-[#0A0B0F] py-20 lg:py-24 border-t border-white/10 overflow-hidden"
+      className="bg-[#0B0B0B] py-20 lg:py-24 border-t border-white/[0.08] overflow-hidden"
     >
       <Reveal>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-mono uppercase tracking-widest text-[#B4FF39]">
-              Active Builds &amp; Showcases
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-xs font-mono uppercase tracking-widest text-[#FFD600]">
+                Active Builds &amp; Showcases
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-px w-16 bg-gradient-to-r from-[#FFD600]/75 to-transparent"
+              />
+            </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              Working Projects
+              Working <span className="text-[#FFD600]">Projects</span>
             </h2>
-            <p className="text-base text-[#9CA3AF]">
+            <p className="text-base text-[#A3A3A3]">
               Organized strictly into Landing Page builds and Product &amp; Service-Based web
               applications.
             </p>
@@ -288,16 +294,16 @@ export default function WorkingProjectsSection() {
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-[#12141C] hover:border-[#B4FF39]/40 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-[#141414] hover:border-[#FFD600]/45 hover:text-[#FFD600] text-xs font-semibold text-white transition-colors cursor-pointer"
           >
             {paused ? (
               <>
-                <Play className="w-3.5 h-3.5 text-[#B4FF39]" aria-hidden="true" />
+                <Play className="w-3.5 h-3.5 text-[#FFD600]" aria-hidden="true" />
                 Resume Motion
               </>
             ) : (
               <>
-                <Pause className="w-3.5 h-3.5 text-[#B4FF39]" aria-hidden="true" />
+                <Pause className="w-3.5 h-3.5 text-[#FFD600]" aria-hidden="true" />
                 Pause Motion
               </>
             )}
@@ -305,7 +311,7 @@ export default function WorkingProjectsSection() {
         </div>
 
         {loading ? (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-[#9CA3AF]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-sm text-[#A3A3A3]">
             Loading working projects...
           </div>
         ) : (

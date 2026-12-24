@@ -12,7 +12,7 @@ import {
 import type { ProjectImageItem } from '@/lib/portfolio-data'
 
 const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 bg-[#0A0B0F] border border-white/15 rounded-xl text-sm text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#B4FF39] transition-all'
+  'w-full px-3.5 py-2.5 bg-[#090909] border border-[#303030] rounded-xl text-sm text-white placeholder-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#FFD600] transition-all'
 
 let clientImageSequence = 0
 function nextImageId(prefix: string): string {
@@ -157,7 +157,7 @@ export function SingleImageField({
         <label htmlFor={inputId} className="block text-xs font-semibold text-white">
           {label}
         </label>
-        <span className="text-[11px] text-[#9CA3AF]">
+        <span className="text-[11px] text-[#A3A3A3]">
           PNG, JPG, JPEG, WebP · Max {MAX_IMAGE_SIZE_LABEL}
         </span>
       </div>
@@ -191,7 +191,7 @@ export function SingleImageField({
             type="button"
             disabled={disabled || uploading || deleting}
             onClick={() => fileInputRef.current?.click()}
-            className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-[#B4FF39]/15 text-white hover:text-[#B4FF39] border border-white/15 hover:border-[#B4FF39]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-[#FFD600]/15 text-white hover:text-[#FFD600] border border-[#303030] hover:border-[#FFD600]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             {uploading ? `Uploading ${progress}%` : 'Upload Local Image'}
           </button>
@@ -213,16 +213,16 @@ export function SingleImageField({
         <div className="space-y-1">
           <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
             <div
-              className="h-full bg-[#B4FF39] transition-all duration-150"
+              className="h-full bg-[#FFD600] transition-all duration-150"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-[11px] text-[#9CA3AF]">Uploading to Firebase Storage... {progress}%</p>
+          <p className="text-[11px] text-[#A3A3A3]">Uploading to Firebase Storage... {progress}%</p>
         </div>
       )}
 
       {helperText && !error && !statusMessage && (
-        <p className="text-[11px] text-[#9CA3AF]">{helperText}</p>
+        <p className="text-[11px] text-[#A3A3A3]">{helperText}</p>
       )}
 
       {error && (
@@ -232,26 +232,26 @@ export function SingleImageField({
       )}
 
       {statusMessage && !error && (
-        <div className="text-xs text-[#B4FF39] bg-[#B4FF39]/10 border border-[#B4FF39]/30 rounded-xl px-3 py-2">
+        <div className="text-xs text-[#FFD600] bg-[#FFD600]/15 border border-[#FFD600]/30 rounded-xl px-3 py-2">
           {statusMessage}
         </div>
       )}
 
       {value && (
-        <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#0A0B0F] border border-white/10">
+        <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#090909] border border-[#303030]">
           <img
             src={value}
             alt={label}
             loading="lazy"
-            className={`${previewSizeClass} object-cover border border-white/10 bg-[#12141C] shrink-0`}
+            className={`${previewSizeClass} object-cover border border-[#303030] bg-[#1B1B1B] shrink-0`}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-white/5 text-[#9CA3AF] border border-white/10">
+              <span className="text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-white/5 text-[#A3A3A3] border border-[#303030]">
                 {storagePath ? 'Firebase Storage' : 'Image URL'}
               </span>
             </div>
-            <p className="text-[11px] text-[#9CA3AF] truncate mt-1">{value}</p>
+            <p className="text-[11px] text-[#A3A3A3] truncate mt-1">{value}</p>
           </div>
         </div>
       )}
@@ -566,22 +566,22 @@ export function MultiImageManager({
   const uploadedStagedCount = stagedItems.filter((s) => s.status === 'uploaded').length
 
   return (
-    <div className="space-y-4 rounded-2xl bg-[#0A0B0F] border border-white/10 p-4">
+    <div className="space-y-4 rounded-2xl bg-[#090909] border border-[#303030] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-white">{label}</p>
-          <p className="text-[11px] text-[#9CA3AF]">
+          <p className="text-[11px] text-[#A3A3A3]">
             Add unlimited screenshots via local upload (PNG, JPG, JPEG, WebP · max {MAX_IMAGE_SIZE_LABEL} each) or image URLs. First image acts as the cover.
           </p>
         </div>
-        <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-[#12141C] border border-white/10 text-[#B4FF39]">
+        <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-[#1B1B1B] border border-[#303030] text-[#FFD600]">
           {images.length} saved
         </span>
       </div>
 
       {/* Add via URL */}
       <div className="space-y-1.5">
-        <label htmlFor={urlInputId} className="block text-[11px] font-medium text-[#9CA3AF]">
+        <label htmlFor={urlInputId} className="block text-[11px] font-medium text-[#A3A3A3]">
           Option 1: Add Image URL or Path
         </label>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -604,7 +604,7 @@ export function MultiImageManager({
             type="button"
             disabled={disabled || isUploadingBatch}
             onClick={handleAddUrl}
-            className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-[#B4FF39]/15 text-white hover:text-[#B4FF39] border border-white/15 hover:border-[#B4FF39]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer shrink-0"
+            className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-[#FFD600]/15 text-white hover:text-[#FFD600] border border-[#303030] hover:border-[#FFD600]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer shrink-0"
           >
             + Add Image URL
           </button>
@@ -613,7 +613,7 @@ export function MultiImageManager({
 
       {/* Local Multi-File Dropzone */}
       <div className="space-y-2">
-        <span className="block text-[11px] font-medium text-[#9CA3AF]">
+        <span className="block text-[11px] font-medium text-[#A3A3A3]">
           Option 2: Upload Multiple Images from Device
         </span>
         <input
@@ -635,21 +635,21 @@ export function MultiImageManager({
           onDrop={handleDrop}
           className={`rounded-xl border border-dashed p-4 text-center transition-colors ${
             isDragging
-              ? 'border-[#B4FF39] bg-[#B4FF39]/10'
-              : 'border-white/20 bg-[#12141C]/60 hover:border-[#B4FF39]/50'
+              ? 'border-[#FFD600] bg-[#FFD600]/15'
+              : 'border-[#303030] bg-[#1B1B1B]/60 hover:border-[#FFD600]/50'
           }`}
         >
           <p className="text-xs text-white font-medium">
             Drag and drop screenshots here, or select multiple files
           </p>
-          <p className="text-[11px] text-[#9CA3AF] mt-1">
+          <p className="text-[11px] text-[#A3A3A3] mt-1">
             PNG recommended for sharp UI screenshots · JPG, JPEG, WebP supported · Max {MAX_IMAGE_SIZE_LABEL} per image
           </p>
           <button
             type="button"
             disabled={disabled || isUploadingBatch}
             onClick={() => fileInputRef.current?.click()}
-            className="mt-3 px-4 py-2 rounded-xl bg-[#B4FF39]/15 hover:bg-[#B4FF39] text-[#B4FF39] hover:text-[#0A0B0F] border border-[#B4FF39]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+            className="mt-3 px-4 py-2 rounded-xl bg-[#FFD600]/15 hover:bg-[#FFD600] text-[#FFD600] hover:text-[#090909] border border-[#FFD600]/40 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
           >
             Choose Local Images
           </button>
@@ -682,13 +682,13 @@ export function MultiImageManager({
 
       {/* Staged Pre-Upload Queue */}
       {stagedItems.length > 0 && (
-        <div className="space-y-3 rounded-xl bg-[#12141C] border border-white/10 p-3.5">
+        <div className="space-y-3 rounded-xl bg-[#1B1B1B] border border-[#303030] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-white">
                 Selected Files Queue ({stagedItems.length})
               </p>
-              <p className="text-[11px] text-[#9CA3AF]">
+              <p className="text-[11px] text-[#A3A3A3]">
                 Preview, remove unwanted screenshots, then click Upload Selected.
               </p>
             </div>
@@ -697,7 +697,7 @@ export function MultiImageManager({
                 <button
                   type="button"
                   onClick={handleClearCompletedStaged}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#9CA3AF] hover:text-white border border-white/10 text-[11px] font-medium cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#A3A3A3] hover:text-white border border-[#303030] text-[11px] font-medium cursor-pointer"
                 >
                   Clear Completed ({uploadedStagedCount})
                 </button>
@@ -707,7 +707,7 @@ export function MultiImageManager({
                   type="button"
                   disabled={disabled || isUploadingBatch}
                   onClick={handleUploadBatch}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#B4FF39] hover:bg-[#9FE627] text-[#0A0B0F] text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-[#FFD600] hover:bg-[#FFE033] text-[#090909] text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
                 >
                   {isUploadingBatch
                     ? 'Uploading...'
@@ -721,9 +721,9 @@ export function MultiImageManager({
             {stagedItems.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl bg-[#0A0B0F] border border-white/10 overflow-hidden flex flex-col"
+                className="rounded-xl bg-[#090909] border border-[#303030] overflow-hidden flex flex-col"
               >
-                <div className="relative h-28 bg-[#12141C]">
+                <div className="relative h-28 bg-[#1B1B1B]">
                   <img
                     src={item.previewUrl}
                     alt={item.file.name}
@@ -732,12 +732,12 @@ export function MultiImageManager({
                   <span
                     className={`absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded uppercase tracking-wider ${
                       item.status === 'uploaded'
-                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
+                        ? 'bg-[#FFD600] text-[#090909]'
                         : item.status === 'failed'
                           ? 'bg-red-500 text-white'
                           : item.status === 'uploading'
                             ? 'bg-blue-500 text-white'
-                            : 'bg-black/75 text-white border border-white/20'
+                            : 'bg-black/75 text-white border border-[#303030]'
                     }`}
                   >
                     {item.status === 'uploading'
@@ -751,7 +751,7 @@ export function MultiImageManager({
                     <p className="text-xs text-white font-medium truncate" title={item.file.name}>
                       {item.file.name}
                     </p>
-                    <p className="text-[11px] text-[#9CA3AF]">
+                    <p className="text-[11px] text-[#A3A3A3]">
                       {formatBytes(item.result ? item.result.finalSize : item.file.size)}
                       {item.result?.optimized ? ' · optimized' : ''}
                     </p>
@@ -760,7 +760,7 @@ export function MultiImageManager({
                   {item.status === 'uploading' && (
                     <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-[#B4FF39] transition-all duration-150"
+                        className="h-full bg-[#FFD600] transition-all duration-150"
                         style={{ width: `${item.progress}%` }}
                       />
                     </div>
@@ -774,7 +774,7 @@ export function MultiImageManager({
                     <button
                       type="button"
                       onClick={() => handleRemoveStaged(item.id)}
-                      className="w-full py-1 rounded-lg bg-white/5 hover:bg-red-500/15 text-[#9CA3AF] hover:text-red-300 border border-white/10 text-[11px] font-medium transition-colors cursor-pointer"
+                      className="w-full py-1 rounded-lg bg-white/5 hover:bg-red-500/15 text-[#A3A3A3] hover:text-red-300 border border-[#303030] text-[11px] font-medium transition-colors cursor-pointer"
                     >
                       {item.status === 'uploaded' ? 'Dismiss' : 'Remove Before Upload'}
                     </button>
@@ -789,16 +789,16 @@ export function MultiImageManager({
       {/* Saved / Attached Gallery with Reordering & Deletion */}
       {images.length > 0 ? (
         <div className="space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
             Attached Images ({images.length})
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {images.map((item, idx) => (
               <div
                 key={item.id}
-                className="rounded-xl bg-[#12141C] border border-white/10 overflow-hidden flex flex-col"
+                className="rounded-xl bg-[#1B1B1B] border border-[#303030] overflow-hidden flex flex-col"
               >
-                <div className="relative h-32 bg-[#0A0B0F]">
+                <div className="relative h-32 bg-[#090909]">
                   <img
                     src={item.url}
                     alt={item.fileName || `Screenshot ${idx + 1}`}
@@ -808,20 +808,20 @@ export function MultiImageManager({
                   <span
                     className={`absolute top-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
                       idx === 0
-                        ? 'bg-[#B4FF39] text-[#0A0B0F]'
-                        : 'bg-black/75 text-white border border-white/20'
+                        ? 'bg-[#FFD600] text-[#090909]'
+                        : 'bg-black/75 text-white border border-[#303030]'
                     }`}
                   >
                     {idx === 0 ? '#1 Cover' : `#${idx + 1}`}
                   </span>
-                  <span className="absolute top-2 right-2 text-[10px] font-mono px-2 py-0.5 rounded bg-black/75 text-[#9CA3AF] border border-white/15">
+                  <span className="absolute top-2 right-2 text-[10px] font-mono px-2 py-0.5 rounded bg-black/75 text-[#A3A3A3] border border-[#303030]">
                     {item.source === 'upload' ? 'Upload' : 'URL'}
                   </span>
                 </div>
 
                 <div className="p-2.5 space-y-2">
                   <p
-                    className="text-[11px] text-[#9CA3AF] truncate"
+                    className="text-[11px] text-[#A3A3A3] truncate"
                     title={item.fileName || item.url}
                   >
                     {item.fileName || item.url}
@@ -834,7 +834,7 @@ export function MultiImageManager({
                         disabled={disabled || idx === 0 || deletingId === item.id}
                         onClick={() => handleMoveImage(idx, -1)}
                         aria-label={`Move image ${idx + 1} earlier`}
-                        className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs disabled:opacity-35 cursor-pointer"
+                        className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-[#303030] text-xs disabled:opacity-35 cursor-pointer"
                       >
                         ←
                       </button>
@@ -843,7 +843,7 @@ export function MultiImageManager({
                         disabled={disabled || idx === images.length - 1 || deletingId === item.id}
                         onClick={() => handleMoveImage(idx, 1)}
                         aria-label={`Move image ${idx + 1} later`}
-                        className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-white/10 text-xs disabled:opacity-35 cursor-pointer"
+                        className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white border border-[#303030] text-xs disabled:opacity-35 cursor-pointer"
                       >
                         →
                       </button>

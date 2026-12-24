@@ -117,9 +117,9 @@ export default function HeroCanvas() {
       for (const [i, j] of EDGES) {
         const a = projected[i]
         const b = projected[j]
-        const depthAlpha = Math.max(0.12, Math.min(0.55, (a.z + b.z + 2) * 0.14))
-        ctx.strokeStyle = `rgba(180, 255, 57, ${depthAlpha.toFixed(2)})`
-        ctx.lineWidth = 1.15
+        const depthAlpha = Math.max(0.1, Math.min(0.42, (a.z + b.z + 2) * 0.12))
+        ctx.strokeStyle = `rgba(255, 214, 0, ${depthAlpha.toFixed(2)})`
+        ctx.lineWidth = 1.1
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)
         ctx.lineTo(b.x, b.y)
@@ -129,9 +129,9 @@ export default function HeroCanvas() {
       // Crisp orbital nodes
       for (const p of projected) {
         const front = p.z > 0
-        ctx.fillStyle = front ? '#B4FF39' : 'rgba(180, 255, 57, 0.35)'
+        ctx.fillStyle = front ? '#FFD600' : 'rgba(255, 214, 0, 0.3)'
         ctx.beginPath()
-        ctx.arc(p.x, p.y, front ? 3 : 2, 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, front ? 2.8 : 1.8, 0, Math.PI * 2)
         ctx.fill()
       }
     }

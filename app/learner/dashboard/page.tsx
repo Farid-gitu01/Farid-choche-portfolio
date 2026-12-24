@@ -20,6 +20,7 @@ import {
   parseLearnerMilestones,
   parseLearnerNotes,
   parseLearnerPaths,
+  parseLearnerPracticeRecords,
   parseLearnerProfileSettings,
   parseLearnerProjects,
   parseLearnerStandaloneResources,
@@ -32,6 +33,7 @@ import {
   type LearnerMilestone,
   type LearnerModule,
   type LearnerPath,
+  type LearnerPracticeRecord,
   type LearnerProfileSettings,
   type LearnerProject,
   type LearnerResource,
@@ -57,6 +59,7 @@ import {
 import {
   AssignmentsSection,
   DailyTargetsSection,
+  PracticeSection,
 } from '@/components/learner/DailyWorkflowSection'
 import {
   ProjectTrackingSection,
@@ -87,6 +90,7 @@ export default function LearnerDashboardPage() {
   const [milestones, setMilestones] = useState<LearnerMilestone[]>([])
   const [dailyTargets, setDailyTargets] = useState<LearnerDailyTarget[]>([])
   const [assignments, setAssignments] = useState<LearnerAssignment[]>([])
+  const [practiceRecords, setPracticeRecords] = useState<LearnerPracticeRecord[]>([])
   const [projects, setProjects] = useState<LearnerProject[]>([])
   const [notes, setNotes] = useState<LearnerNote[]>([])
   const [standaloneResources, setStandaloneResources] = useState<LearnerStandaloneResource[]>([])
@@ -153,6 +157,11 @@ export default function LearnerDashboardPage() {
       db.subscribe(
         `${basePath}/assignments`,
         (raw) => setAssignments(parseLearnerAssignments(raw)),
+        { onError: handleSubError }
+      ),
+      db.subscribe(
+        `${basePath}/practice`,
+        (raw) => setPracticeRecords(parseLearnerPracticeRecords(raw)),
         { onError: handleSubError }
       ),
       db.subscribe(
@@ -248,11 +257,13 @@ export default function LearnerDashboardPage() {
       kind: params.kind,
       action: params.action,
       title: params.title,
-      detail: params.detail,
-      track: params.track,
-      durationMinutes: params.durationMinutes,
       timestamp: now,
       dateKey: params.dateKey || getTodayDateKey(),
+      ...(params.detail ? { detail: params.detail } : {}),
+      ...(params.track ? { track: params.track } : {}),
+      ...(typeof params.durationMinutes === 'number' && params.durationMinutes > 0
+        ? { durationMinutes: params.durationMinutes }
+        : {}),
     }
     try {
       await db.set(`learnerData/${user.uid}/history/${id}`, entry)
@@ -474,9 +485,9 @@ export default function LearnerDashboardPage() {
       id: modId,
       title,
       description,
-      dayRange: dayRange || undefined,
       order: Object.keys(path.modules || {}).length + 1,
       topics: {},
+      ...(dayRange ? { dayRange } : {}),
     }
     await persistPathUpdate(
       {
@@ -510,11 +521,13 @@ export default function LearnerDashboardPage() {
       submodule,
       title,
       order: Object.keys(mod.topics || {}).length + 1,
-      dayNumber,
       completed: false,
       notes: notesText,
       tasks: {},
       resources: [],
+      ...(typeof dayNumber === 'number' && Number.isFinite(dayNumber) && dayNumber > 0
+        ? { dayNumber }
+        : {}),
     }
     await persistPathUpdate(
       {
@@ -537,6 +550,15 @@ export default function LearnerDashboardPage() {
     const topic = mod?.topics?.[topicId]
     if (!mod || !topic) return
     const nextCompleted = !topic.completed
+    const updatedTopic: LearnerTopic = {
+      ...topic,
+      completed: nextCompleted,
+    }
+    if (nextCompleted) {
+      updatedTopic.completedAt = new Date().toISOString()
+    } else {
+      delete updatedTopic.completedAt
+    }
     await persistPathUpdate({
       ...path,
       modules: {
@@ -545,11 +567,7 @@ export default function LearnerDashboardPage() {
           ...mod,
           topics: {
             ...mod.topics,
-            [topicId]: {
-              ...topic,
-              completed: nextCompleted,
-              completedAt: nextCompleted ? new Date().toISOString() : undefined,
-            },
+            [topicId]: updatedTopic,
           },
         },
       },
@@ -723,8 +741,8 @@ export default function LearnerDashboardPage() {
       title,
       taskType,
       completed: false,
-      dueDate: dueDate || undefined,
       updatedAt: new Date().toISOString(),
+      ...(dueDate ? { dueDate } : {}),
     }
     await persistPathUpdate(
       {
@@ -883,6 +901,7 @@ export default function LearnerDashboardPage() {
       showStatus('success', isNew ? 'Daily target added.' : 'Daily target updated.')
     } catch (error) {
       showStatus('error', error instanceof Error ? error.message : 'Failed to save daily target.')
+      throw error
     }
   }
 
@@ -890,13 +909,18 @@ export default function LearnerDashboardPage() {
     if (!user) return
     const nextCompleted = !target.completed
     const now = new Date().toISOString()
+    const payload: LearnerDailyTarget = {
+      ...target,
+      completed: nextCompleted,
+      updatedAt: now,
+    }
+    if (nextCompleted) {
+      payload.completedAt = now
+    } else {
+      delete payload.completedAt
+    }
     try {
-      await db.set(`learnerData/${user.uid}/dailyTargets/${target.id}`, {
-        ...target,
-        completed: nextCompleted,
-        completedAt: nextCompleted ? now : undefined,
-        updatedAt: now,
-      })
+      await db.set(`learnerData/${user.uid}/dailyTargets/${target.id}`, payload)
       if (nextCompleted) {
         await recordHistory({
           kind: 'daily_target',
@@ -943,6 +967,7 @@ export default function LearnerDashboardPage() {
       }
     } catch (error) {
       showStatus('error', error instanceof Error ? error.message : 'Failed to save assignment.')
+      throw error
     }
   }
 
@@ -953,6 +978,43 @@ export default function LearnerDashboardPage() {
       showStatus('success', 'Assignment deleted.')
     } catch (error) {
       showStatus('error', error instanceof Error ? error.message : 'Failed to delete assignment.')
+    }
+  }
+
+  // Practice
+  const handleSavePractice = async (
+    record: LearnerPracticeRecord,
+    isNew: boolean,
+    justCompleted: boolean
+  ) => {
+    if (!user) return
+    try {
+      await db.set(`learnerData/${user.uid}/practice/${record.id}`, record)
+      showStatus('success', isNew ? 'Practice session logged.' : 'Practice record updated.')
+      if (justCompleted) {
+        await recordHistory({
+          kind: 'practice',
+          action: `Practiced ${record.category}`,
+          title: record.title,
+          detail: record.platform || record.difficulty,
+          track: record.subject,
+          durationMinutes: record.durationMinutes,
+          dateKey: record.practiceDate,
+        })
+      }
+    } catch (error) {
+      showStatus('error', error instanceof Error ? error.message : 'Failed to save practice record.')
+      throw error
+    }
+  }
+
+  const handleDeletePractice = async (record: LearnerPracticeRecord) => {
+    if (!user) return
+    try {
+      await db.set(`learnerData/${user.uid}/practice/${record.id}`, null)
+      showStatus('success', 'Practice record deleted.')
+    } catch (error) {
+      showStatus('error', error instanceof Error ? error.message : 'Failed to delete practice record.')
     }
   }
 
@@ -1145,6 +1207,7 @@ export default function LearnerDashboardPage() {
       paths,
       dailyTargets,
       assignments,
+      practice: practiceRecords,
       projects,
       notes,
       resources: standaloneResources,
@@ -1415,8 +1478,18 @@ export default function LearnerDashboardPage() {
           {activeTab === 'assignments' && (
             <AssignmentsSection
               assignments={assignments}
+              paths={paths}
               onSaveAssignment={handleSaveAssignment}
               onDeleteAssignment={handleDeleteAssignment}
+              onToggleImportedAssignment={handleToggleImportedAssignment}
+            />
+          )}
+
+          {activeTab === 'practice' && (
+            <PracticeSection
+              records={practiceRecords}
+              onSavePractice={handleSavePractice}
+              onDeletePractice={handleDeletePractice}
             />
           )}
 

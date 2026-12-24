@@ -15,6 +15,11 @@ import type {
   ProjectItem,
   SkillItem,
 } from '@/lib/portfolio-data'
+import type {
+  LearnerDailyTarget,
+  LearnerMilestone,
+  LearnerPath,
+} from '@/lib/learner-data'
 import type { ContactMessageRecord } from '@/components/admin/AnalyticsCharts'
 
 export interface AdminActivityEvent {
@@ -25,6 +30,8 @@ export interface AdminActivityEvent {
   timestamp: string
   targetTab: string
 }
+
+export type LearnerReadStatus = 'ready' | 'rules_pending' | 'empty' | 'demo'
 
 export interface AdminOverviewDataset {
   profile: ProfileData
@@ -43,6 +50,10 @@ export interface AdminOverviewDataset {
   messages: ContactMessageRecord[]
   analyticsRaw: unknown
   activityFeed: AdminActivityEvent[]
+  learnerGoals: LearnerMilestone[]
+  learnerDailyTargets: LearnerDailyTarget[]
+  learnerPaths: LearnerPath[]
+  learnerReadStatus: LearnerReadStatus
 }
 
 function relativeDateKey(daysAgo: number): string {
@@ -63,6 +74,11 @@ export function createDemoAnalyticsRaw(): { daily: Record<string, number> } {
     daily[relativeDateKey(daysAgo)] = count
   })
   return { daily }
+}
+
+function relativeDateOffset(deltaDays: number): string {
+  const d = new Date(Date.now() + deltaDays * 24 * 60 * 60 * 1000)
+  return d.toISOString().slice(0, 10)
 }
 
 /**
@@ -682,6 +698,174 @@ export function buildAdminDemoData(): AdminOverviewDataset {
       detail: 'Database · Marked Completed in Tech Stack',
       timestamp: relativeTimestamp(68),
       targetTab: 'tech-stack',
+    },
+  ],
+  learnerReadStatus: 'demo',
+  learnerGoals: [
+    {
+      id: 'demo_goal_1',
+      title: '[Demo Goal] Complete Full-Stack MERN Capstone Deployment',
+      category: 'MERN Capstone',
+      targetDate: relativeDateOffset(4),
+      completed: false,
+      notes: 'Finalize authentication, image uploads, and analytics telemetry before production release.',
+      updatedAt: relativeTimestamp(3),
+    },
+    {
+      id: 'demo_goal_2',
+      title: '[Demo Goal] Solve 50 Graph & Dynamic Programming Problems',
+      category: 'DSA with C++',
+      targetDate: relativeDateOffset(14),
+      completed: false,
+      notes: 'Maintain clean complexity notes and benchmark iterative vs recursive solutions.',
+      updatedAt: relativeTimestamp(12),
+    },
+    {
+      id: 'demo_goal_3',
+      title: '[Demo Goal] Review System Design Caching & Load Balancing',
+      category: 'CS Fundamentals',
+      targetDate: relativeDateOffset(-2),
+      completed: false,
+      notes: 'Overdue revision milestone for consistent hashing and Redis read-through cache.',
+      updatedAt: relativeTimestamp(50),
+    },
+    {
+      id: 'demo_goal_4',
+      title: '[Demo Goal] Ship Responsive React Component Architecture',
+      category: 'Frontend Engineering',
+      targetDate: relativeDateOffset(-8),
+      completed: true,
+      notes: 'Completed accessible forms and dark theme design system.',
+      updatedAt: relativeTimestamp(192),
+    },
+  ],
+  learnerDailyTargets: [
+    {
+      id: 'demo_dt_1',
+      title: '[Demo] Implement JWT Refresh Token Rotation',
+      date: relativeDateKey(0),
+      track: 'MERN',
+      priority: 'High',
+      estimatedMinutes: 90,
+      completed: true,
+      completedAt: relativeTimestamp(2),
+      notes: 'Verified token rotation flow.',
+      createdAt: relativeTimestamp(6),
+      updatedAt: relativeTimestamp(2),
+    },
+    {
+      id: 'demo_dt_2',
+      title: '[Demo] Solve 3 Topological Sort Problems (C++)',
+      date: relativeDateKey(0),
+      track: 'DSA',
+      priority: 'High',
+      estimatedMinutes: 75,
+      completed: false,
+      notes: 'Kahn algorithm & cycle detection.',
+      createdAt: relativeTimestamp(6),
+      updatedAt: relativeTimestamp(5),
+    },
+    {
+      id: 'demo_dt_3',
+      title: '[Demo] ACID Transactions & Isolation Levels Notes',
+      date: relativeDateKey(1),
+      track: 'Revision',
+      priority: 'Medium',
+      estimatedMinutes: 60,
+      completed: true,
+      completedAt: relativeTimestamp(25),
+      notes: 'Completed summary table.',
+      createdAt: relativeTimestamp(30),
+      updatedAt: relativeTimestamp(25),
+    },
+    {
+      id: 'demo_dt_4',
+      title: '[Demo] Express Error Middleware Unit Tests',
+      date: relativeDateKey(2),
+      track: 'MERN',
+      priority: 'Medium',
+      estimatedMinutes: 50,
+      completed: true,
+      completedAt: relativeTimestamp(50),
+      notes: '',
+      createdAt: relativeTimestamp(54),
+      updatedAt: relativeTimestamp(50),
+    },
+    {
+      id: 'demo_dt_5',
+      title: '[Demo] Binary Search on Answer Drill',
+      date: relativeDateKey(3),
+      track: 'DSA',
+      priority: 'Low',
+      estimatedMinutes: 45,
+      completed: false,
+      notes: '',
+      createdAt: relativeTimestamp(76),
+      updatedAt: relativeTimestamp(76),
+    },
+  ],
+  learnerPaths: [
+    {
+      id: 'demo_lp_mern',
+      title: '[Demo] MERN / Full-Stack Development',
+      technology: 'MERN',
+      track: 'MERN / Full-Stack',
+      trackKind: 'mern',
+      description: 'Sample demo track showing frontend & backend module progress.',
+      difficulty: 'Hard',
+      targetDate: relativeDateOffset(25),
+      status: 'In Progress',
+      createdAt: relativeTimestamp(400),
+      updatedAt: relativeTimestamp(4),
+      modules: {
+        dm_1: {
+          id: 'dm_1',
+          title: 'React 19 & Next.js App Router',
+          description: 'Core frontend engineering',
+          order: 1,
+          topics: {
+            t1: { id: 't1', submodule: '01', title: 'Server & Client Boundaries', order: 1, completed: true, completedAt: relativeTimestamp(120), notes: '', tasks: {}, resources: [] },
+            t2: { id: 't2', submodule: '02', title: 'Optimistic UI & Hooks', order: 2, completed: true, completedAt: relativeTimestamp(90), notes: '', tasks: {}, resources: [] },
+            t3: { id: 't3', submodule: '03', title: 'Streaming & Metadata API', order: 3, completed: false, notes: '', tasks: {}, resources: [] },
+          },
+        },
+        dm_2: {
+          id: 'dm_2',
+          title: 'Node.js, Express & MongoDB',
+          description: 'API design & indexing',
+          order: 2,
+          topics: {
+            t4: { id: 't4', submodule: '01', title: 'REST Auth & RBAC', order: 1, completed: true, completedAt: relativeTimestamp(40), notes: '', tasks: {}, resources: [] },
+            t5: { id: 't5', submodule: '02', title: 'Compound Indexes', order: 2, completed: false, notes: '', tasks: {}, resources: [] },
+          },
+        },
+      },
+    },
+    {
+      id: 'demo_lp_dsa',
+      title: '[Demo] DSA with C++',
+      technology: 'C++',
+      track: 'DSA with C++',
+      trackKind: 'dsa',
+      description: 'Sample interview problem-solving roadmap.',
+      difficulty: 'Hard',
+      targetDate: relativeDateOffset(30),
+      status: 'In Progress',
+      createdAt: relativeTimestamp(350),
+      updatedAt: relativeTimestamp(8),
+      modules: {
+        dm_3: {
+          id: 'dm_3',
+          title: 'Graphs & Dynamic Programming',
+          description: 'Core problem patterns',
+          order: 1,
+          topics: {
+            t6: { id: 't6', submodule: '01', title: 'BFS & Shortest Paths', order: 1, completed: true, completedAt: relativeTimestamp(60), notes: '', tasks: {}, resources: [] },
+            t7: { id: 't7', submodule: '02', title: 'Topological Sort', order: 2, completed: true, completedAt: relativeTimestamp(20), notes: '', tasks: {}, resources: [] },
+            t8: { id: 't8', submodule: '03', title: 'Tree DP & Knapsack', order: 3, completed: false, notes: '', tasks: {}, resources: [] },
+          },
+        },
+      },
     },
   ],
   }
