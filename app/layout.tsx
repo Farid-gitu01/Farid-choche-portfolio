@@ -57,8 +57,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`dark bg-[#0A0B0F] text-[#F5F7FA] ${geistSans.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased bg-[#0A0B0F] text-[#F5F7FA] selection:bg-[#B4FF39] selection:text-[#0A0B0F]">
+    <html lang="en" className={`dark bg-[#0A0B0F] print:bg-white text-[#F5F7FA] print:text-black ${geistSans.variable} ${geistMono.variable}`}>
+      <body className="font-sans antialiased bg-[#0A0B0F] print:bg-white text-[#F5F7FA] print:text-black selection:bg-[#B4FF39] selection:text-[#0A0B0F]">
         <MotionProvider>{children}</MotionProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

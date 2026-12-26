@@ -1308,13 +1308,14 @@ export default function AdminOverview({
               Jump directly to any module while keeping all edits scoped cleanly to real records
             </p>
           </div>
-          <Link
-            href="/resume"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFD600] hover:underline"
+          <button
+            type="button"
+            onClick={() => onSelectTab('resume')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFD600] hover:underline cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            Open Resume Builder ↗
-          </Link>
+            Open Resume Builder →
+          </button>
         </div>
 
         {featuredSpotlight.length > 0 && (

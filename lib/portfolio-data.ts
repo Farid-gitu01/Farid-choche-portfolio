@@ -48,6 +48,9 @@ export interface ProjectItem {
   github?: string
   featured?: boolean
   role?: string
+  problemSolved?: string
+  keyFeatures?: string[]
+  duration?: string
 }
 
 export function parseProjectImages(rawImages: unknown, fallbackImage?: unknown): ProjectImageItem[] {
@@ -110,6 +113,8 @@ export function parseProjectImages(rawImages: unknown, fallbackImage?: unknown):
   return []
 }
 
+export type ExperienceEntryType = 'employment' | 'internship' | 'training'
+
 export interface ExperienceItem {
   id: string
   role: string
@@ -117,6 +122,7 @@ export interface ExperienceItem {
   duration: string
   description: string
   category?: string
+  entryType?: ExperienceEntryType
 }
 
 export interface TenthEducation {
@@ -286,6 +292,11 @@ export function parseProjectsCollection(raw: unknown, roleFilter?: string): Proj
         github: typeof record.github === 'string' ? record.github : undefined,
         featured: record.featured === true || record.featured === 'true',
         role: typeof record.role === 'string' ? record.role : undefined,
+        problemSolved: typeof record.problemSolved === 'string' ? record.problemSolved : undefined,
+        keyFeatures: Array.isArray(record.keyFeatures)
+          ? record.keyFeatures.map((f) => String(f).trim()).filter(Boolean)
+          : undefined,
+        duration: typeof record.duration === 'string' ? record.duration : undefined,
       })
     } else {
       for (const [nestedId, nestedVal] of Object.entries(record)) {
@@ -307,6 +318,11 @@ export function parseProjectsCollection(raw: unknown, roleFilter?: string): Proj
           github: typeof item.github === 'string' ? item.github : undefined,
           featured: item.featured === true || item.featured === 'true',
           role: key,
+          problemSolved: typeof item.problemSolved === 'string' ? item.problemSolved : undefined,
+          keyFeatures: Array.isArray(item.keyFeatures)
+            ? item.keyFeatures.map((f) => String(f).trim()).filter(Boolean)
+            : undefined,
+          duration: typeof item.duration === 'string' ? item.duration : undefined,
         }
         if (!roleFilter || key.toLowerCase() === roleFilter.toLowerCase()) {
           roleScoped.push(entry)
@@ -350,6 +366,12 @@ export function parseExperienceCollection(raw: unknown, roleFilter?: string): Ex
         duration: typeof record.duration === 'string' ? record.duration : '',
         description: typeof record.description === 'string' ? record.description : '',
         category: typeof record.category === 'string' ? record.category : undefined,
+        entryType:
+          record.entryType === 'employment' ||
+          record.entryType === 'internship' ||
+          record.entryType === 'training'
+            ? record.entryType
+            : undefined,
       })
     } else {
       for (const [nestedId, nestedVal] of Object.entries(record)) {
@@ -370,6 +392,12 @@ export function parseExperienceCollection(raw: unknown, roleFilter?: string): Ex
           duration: typeof item.duration === 'string' ? item.duration : '',
           description: typeof item.description === 'string' ? item.description : '',
           category: key,
+          entryType:
+            item.entryType === 'employment' ||
+            item.entryType === 'internship' ||
+            item.entryType === 'training'
+              ? item.entryType
+              : undefined,
         }
         if (!roleFilter || key.toLowerCase() === roleFilter.toLowerCase()) {
           roleScoped.push(entry)

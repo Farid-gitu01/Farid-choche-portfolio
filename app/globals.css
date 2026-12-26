@@ -193,15 +193,26 @@
   }
 }
 
-@media print {
-  @page {
-    size: A4;
-    margin: 12mm;
-  }
+@page {
+  size: A4 portrait;
+  margin: 12mm 13mm;
+}
 
+@media print {
+  :root,
+  html,
   body {
+    --background: #ffffff !important;
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #000000 !important;
+    color-scheme: light !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -210,14 +221,44 @@
     display: none !important;
   }
 
+  .avoid-page-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #resume-print-area,
+  #resume-print-area * {
+    box-sizing: border-box !important;
+  }
+
   #resume-print-area {
     display: block !important;
     width: 100% !important;
-    max-width: none !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
+    background: #ffffff !important;
     overflow: visible !important;
+  }
+
+  #resume-print-area h2,
+  #resume-print-area h3,
+  #resume-print-area h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  #resume-print-area section {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+
+  #resume-print-area li {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

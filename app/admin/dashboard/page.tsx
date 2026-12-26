@@ -1,7 +1,6 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { useAuth } from '@/components/AdminAuthProvider'
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -67,6 +66,7 @@ import {
 } from '@/lib/admin-demo-data'
 import ContactMessagesManager from '@/components/admin/ContactMessagesManager'
 import { MultiImageManager, SingleImageField } from '@/components/admin/ImageUploadField'
+import ResumeBuilderWorkspace from '@/components/resume/ResumeBuilderWorkspace'
 import {
   BookOpen,
   Cpu,
@@ -958,7 +958,7 @@ export default function AdminDashboard() {
     { id: 'experience', label: 'Experience', group: 'Portfolio CMS', icon: Icons.Experience },
     { id: 'education', label: 'Education', group: 'Portfolio CMS', icon: Icons.Education },
     { id: 'certifications', label: 'Certifications', group: 'Portfolio CMS', icon: Icons.Certifications },
-    { id: 'resume', label: 'Resume Summaries', group: 'Portfolio CMS', icon: Icons.Resume },
+    { id: 'resume', label: 'Resume Builder', group: 'Portfolio CMS', icon: Icons.Resume },
     {
       id: 'messages',
       label: 'Contact Messages',
@@ -980,9 +980,9 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090909] text-[#FFFFFF] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#090909] print:bg-white print:min-h-0 print:block text-[#FFFFFF] flex flex-col md:flex-row">
       <aside
-        className={`hidden md:block fixed h-full inset-y-0 left-0 z-20 transition-all duration-200 ${
+        className={`no-print hidden md:block fixed h-full inset-y-0 left-0 z-20 transition-all duration-200 ${
           sidebarCollapsed ? 'w-20' : 'w-64 lg:w-72'
         }`}
       >
@@ -997,7 +997,7 @@ export default function AdminDashboard() {
         />
       </aside>
 
-      <header className="md:hidden flex items-center justify-between px-5 py-4 bg-[#111111] border-b border-[#303030] sticky top-0 z-30">
+      <header className="no-print md:hidden flex items-center justify-between px-5 py-4 bg-[#111111] border-b border-[#303030] sticky top-0 z-30">
         <h1 className="text-lg font-bold text-[#FFFFFF] tracking-tight flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#FFD600]" />
           Obsidian Control
@@ -1013,7 +1013,7 @@ export default function AdminDashboard() {
       </header>
 
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
+        <div className="no-print fixed inset-0 z-40 md:hidden">
           <div
             onClick={() => setMobileSidebarOpen(false)}
             className="absolute inset-0 bg-black/60"
@@ -1041,15 +1041,19 @@ export default function AdminDashboard() {
       )}
 
       <main
-        className={`flex-1 min-w-0 min-h-screen flex flex-col transition-all duration-200 ${
+        className={`flex-1 min-w-0 min-h-screen print:min-h-0 print:block print:w-full flex flex-col transition-all duration-200 print:pl-0 print:bg-white ${
           sidebarCollapsed ? 'md:pl-20' : 'md:pl-64 lg:pl-72'
         }`}
       >
-        <div className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 md:py-9">
+        <div
+          className={`flex-1 w-full mx-auto px-4 sm:px-8 py-6 md:py-9 print:max-w-none print:w-full print:px-0 print:py-0 print:m-0 ${
+            activeTab === 'resume' ? 'max-w-[1440px]' : 'max-w-6xl'
+          }`}
+        >
           {statusMessage && (
             <div
               role="status"
-              className={`mb-6 px-4 py-3 rounded-xl border text-sm ${
+              className={`no-print mb-6 px-4 py-3 rounded-xl border text-sm ${
                 statusMessage.type === 'success'
                   ? 'bg-[#FFD600]/10 border-[#FFD600]/40 text-[#FFD600]'
                   : 'bg-[#FF3333]/10 border-[#FF3333]/40 text-[#FF3333]'
@@ -1975,79 +1979,7 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          {activeTab === 'resume' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-white tracking-tight">
-                    Resume Management
-                  </h2>
-                  <p className="text-sm text-[#A3A3A3]">
-                    Tailor role-specific executive summaries used across the ATS and HR resume
-                    exports.
-                  </p>
-                </div>
-                <Link
-                  href="/resume"
-                  className="px-5 py-2.5 bg-[#FFD600] hover:bg-[#FFE033] text-[#090909] font-semibold rounded-xl text-sm transition-colors"
-                >
-                  Open Live Resume Builder ↗
-                </Link>
-              </div>
-
-              <form
-                onSubmit={handleSaveProfileSummary}
-                className="bg-[#1B1B1B] border border-[#303030] rounded-2xl p-6 space-y-5"
-              >
-                <div>
-                  <label
-                    htmlFor="resume-role-select"
-                    className="block text-xs font-semibold text-white mb-1.5"
-                  >
-                    Target Role
-                  </label>
-                  <select
-                    id="resume-role-select"
-                    value={summaryRole}
-                    onChange={(e) => setSummaryRole(e.target.value)}
-                    className={INPUT_CLASS}
-                  >
-                    {SUPPORTED_ROLES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="resume-role-summary"
-                    className="block text-xs font-semibold text-white mb-1.5"
-                  >
-                    Role Summary Text
-                  </label>
-                  <textarea
-                    id="resume-role-summary"
-                    rows={4}
-                    value={summaryText}
-                    onChange={(e) =>
-                      setSummaryDrafts({ ...summaryDrafts, [summaryRole]: e.target.value })
-                    }
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-5 py-2.5 bg-[#FFD600] text-[#090909] font-semibold rounded-xl hover:bg-[#FFE033] transition-colors text-sm disabled:opacity-40 cursor-pointer"
-                >
-                  Save Resume Summary
-                </button>
-              </form>
-            </div>
-          )}
+          {activeTab === 'resume' && <ResumeBuilderWorkspace embedded />}
 
           {activeTab === 'messages' && (
             <ContactMessagesManager messages={messages} onStatus={showStatus} />
